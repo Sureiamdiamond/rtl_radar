@@ -63,9 +63,11 @@ void main() {
 
   testWidgets('flip toggles the app direction', (WidgetTester tester) async {
     late TextDirection seen;
+    final RtlRadarController controller = RtlRadarController(active: true);
+    controller.flipScope = RtlFlipScope.app; // the default flips one widget
     await tester.pumpWidget(
       MaterialApp(
-        builder: RtlRadar.builder(enabled: true, initiallyActive: true),
+        builder: RtlRadar.builder(enabled: true, controller: controller),
         home: Builder(
           builder: (BuildContext context) {
             seen = Directionality.of(context);
@@ -80,7 +82,9 @@ void main() {
     await tester.pump();
     expect(seen, TextDirection.rtl);
     expect(find.text('Flipped'), findsOneWidget);
+    expect(find.text('Selected'), findsOneWidget); // the scope switch
     await tester.pumpWidget(const SizedBox());
+    controller.dispose();
   });
 
   testWidgets('a controller drives the radar', (WidgetTester tester) async {
@@ -123,6 +127,95 @@ void main() {
     expect(controller.issues, isEmpty);
     expect(controller.isListOpen, isFalse);
     expect(find.text('RTL Radar'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    controller.dispose();
+  });
+
+  test('flipScope defaults to selected and notifies listeners', () {
+    final RtlRadarController controller = RtlRadarController();
+    int notified = 0;
+    controller.addListener(() => notified++);
+    expect(controller.flipScope, RtlFlipScope.selected);
+
+    controller.flipScope = RtlFlipScope.app;
+    expect(controller.flipScope, RtlFlipScope.app);
+    expect(notified, 1);
+
+    controller.flipScope = RtlFlipScope.app; // no change, no notification
+    expect(notified, 1);
+    controller.dispose();
+  });
+
+  testWidgets('flip previews the selected widget, or flips the whole app', (
+    WidgetTester tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final RtlRadarController controller = RtlRadarController();
+    const ValueKey<String> appKey = ValueKey<String>('app root');
+    const ValueKey<String> previewKey = ValueKey<String>(
+      'rtl_radar_flip_preview',
+    );
+    // The app is left-to-right; the Builder shows its own direction.
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: RtlRadar.builder(enabled: true, controller: controller),
+        home: Scaffold(
+          body: Builder(
+            key: appKey,
+            builder: (BuildContext context) => const Padding(
+              padding: EdgeInsets.only(left: 40),
+              child: Text('سلام', textAlign: TextAlign.left),
+            ),
+          ),
+        ),
+      ),
+    );
+    controller.isActive = true;
+    await tester.pump();
+    await tester.pump();
+    controller.select(
+      controller.issues.indexWhere(
+        (RtlIssue i) => i.ruleId == 'directional-insets',
+      ),
+    );
+
+    // Selected scope: the app keeps its direction, the widget is previewed.
+    controller.isFlipped = true;
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(
+      Directionality.of(tester.element(find.byKey(appKey))),
+      TextDirection.ltr,
+    );
+    expect(find.byKey(previewKey), findsOneWidget);
+    expect(
+      Directionality.of(
+        tester.element(
+          find.descendant(
+            of: find.byKey(previewKey),
+            matching: find.text('سلام'),
+          ),
+        ),
+      ),
+      TextDirection.rtl,
+    );
+
+    // App scope: the whole app flips and the preview goes away.
+    controller.flipScope = RtlFlipScope.app;
+    await tester.pump();
+    await tester.pump();
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(
+      Directionality.of(tester.element(find.byKey(appKey))),
+      TextDirection.rtl,
+    );
+    expect(find.byKey(previewKey), findsNothing);
 
     await tester.pumpWidget(const SizedBox());
     controller.dispose();

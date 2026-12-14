@@ -46,11 +46,11 @@ Open the [live demo](https://sureiamdiamond.github.io/rtl_radar/): a Persian sho
 
 | **1. Turn it on** | **2. Tap a badge** | **3. All issues in a list** |
 | :---: | :---: | :---: |
-| <img src="https://raw.githubusercontent.com/Sureiamdiamond/rtl_radar/main/doc/media/overview.gif" width="240" alt="1. Turn it on"> | <img src="https://raw.githubusercontent.com/Sureiamdiamond/rtl_radar/main/doc/media/details.gif" width="240" alt="2. Tap a badge"> | <img src="https://raw.githubusercontent.com/Sureiamdiamond/rtl_radar/main/doc/media/list.gif" width="240" alt="3. All issues in a list"> |
+| <img src="https://raw.githubusercontent.com/Sureiamdiamond/rtl_radar/main/doc/media/overview.gif" width="200" alt="1. Turn it on"> | <img src="https://raw.githubusercontent.com/Sureiamdiamond/rtl_radar/main/doc/media/details.gif" width="200" alt="2. Tap a badge"> | <img src="https://raw.githubusercontent.com/Sureiamdiamond/rtl_radar/main/doc/media/list.gif" width="200" alt="3. All issues in a list"> |
 
 | **4. Flip the direction** | **5. Fix it, count drops to 0** |
 | :---: | :---: |
-| <img src="https://raw.githubusercontent.com/Sureiamdiamond/rtl_radar/main/doc/media/flip.gif" width="240" alt="4. Flip the direction"> | <img src="https://raw.githubusercontent.com/Sureiamdiamond/rtl_radar/main/doc/media/fix.gif" width="240" alt="5. Fix it, count drops to 0"> |
+| <img src="https://raw.githubusercontent.com/Sureiamdiamond/rtl_radar/main/doc/media/flip.gif" width="200" alt="4. Flip the direction"> | <img src="https://raw.githubusercontent.com/Sureiamdiamond/rtl_radar/main/doc/media/fix.gif" width="200" alt="5. Fix it, count drops to 0"> |
 
 ## Install
 

@@ -69,8 +69,8 @@ class RtlScanner {
   List<RtlIssue> scan(Element root, {RenderObject? relativeTo}) {
     final bool tracked = creationTracked;
     final List<RtlIssue> issues = <RtlIssue>[];
-    // Without tracking, a widget that fills the whole screen is almost
-    // always Flutter's own scaffolding, so geometry rules skip it.
+    // Without tracking, a widget that fills the whole screen or has no size
+    // is almost always Flutter's own scaffolding, so geometry rules skip it.
     final Rect? screen = tracked ? null : _rectOf(root, relativeTo);
 
     // Without creation tracking, geometry rules skip what Flutter's composite
@@ -96,10 +96,12 @@ class RtlScanner {
       bool skipGeometry = !tracked && inside;
       if (!tracked && !skipGeometry && screen != null) {
         final Rect? r = _rectOf(element, relativeTo);
+        // Invisible (zero-size) widgets cannot be shown on the overlay
+        // either; in release builds they are framework placeholders.
         skipGeometry =
-            r != null &&
-            r.width >= screen.width * 0.95 &&
-            r.height >= screen.height * 0.95;
+            r == null ||
+            (r.width >= screen.width * 0.95 &&
+                r.height >= screen.height * 0.95);
       }
       _check(element, widget, tracked, skipGeometry, relativeTo, issues);
 

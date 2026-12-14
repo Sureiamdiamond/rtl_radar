@@ -134,7 +134,7 @@ class _Script {
   Future<void> flip() async {
     radar.isActive = true;
     radar.flipScope = RtlFlipScope.selected;
-    await caption('Select an issue, then flip only that widget');
+    await caption('Flip just the selected widget: if it stays put, it will not mirror');
     if (radar.issues.isNotEmpty) {
       await tap(badgeOf(radar.issues.first));
       radar.select(0);

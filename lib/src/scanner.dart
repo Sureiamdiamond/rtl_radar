@@ -90,9 +90,7 @@ class RtlScanner {
       if (inside && slots.any((Widget? s) => identical(s, widget))) {
         inside = false; // Back in app code.
       }
-      final bool skipGeometry =
-          !tracked &&
-          (inside || (parent != null && reportsOwnGeometry(parent)));
+      final bool skipGeometry = !tracked && inside;
       _check(element, widget, tracked, skipGeometry, relativeTo, issues);
 
       List<Widget?> childSlots = slots;

@@ -1,0 +1,33 @@
+name: rtl_radar
+description: >-
+  A debug overlay that finds right-to-left (RTL) layout and bidi text bugs in
+  Flutter apps and shows the exact source line and fix for each one.
+version: 0.1.0
+homepage: https://parsabanitaba.ir
+repository: https://github.com/Sureiamdiamond/rtl_radar
+issue_tracker: https://github.com/Sureiamdiamond/rtl_radar/issues
+topics:
+  - rtl
+  - bidi
+  - localization
+  - debugging
+  - persian
+
+screenshots:
+  - description: RTL Radar finds RTL layout and bidi text bugs in Flutter apps.
+    path: doc/images/banner.png
+
+environment:
+  sdk: ^3.7.0
+  flutter: ">=3.29.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:

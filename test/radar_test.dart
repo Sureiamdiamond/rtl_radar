@@ -82,4 +82,49 @@ void main() {
     expect(find.text('Flipped'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
+
+  testWidgets('a controller drives the radar', (WidgetTester tester) async {
+    final RtlRadarController controller = RtlRadarController();
+    await tester.pumpWidget(
+      MaterialApp(
+        builder: RtlRadar.builder(enabled: true, controller: controller),
+        home: const Directionality(
+          textDirection: TextDirection.rtl,
+          child: Scaffold(
+            body: Padding(
+              padding: EdgeInsets.only(left: 40),
+              child: SizedBox(width: 50, height: 50),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(controller.isActive, isFalse);
+    expect(find.text('RTL Radar'), findsOneWidget);
+
+    controller.isActive = true;
+    await tester.pump(); // starts the scan
+    await tester.pump(); // shows the result
+    expect(controller.issues, hasLength(1));
+    expect(controller.selectedIndex, -1);
+
+    controller.select(0);
+    await tester.pump();
+    expect(controller.selectedIssue?.ruleId, 'directional-insets');
+    expect(find.text('ERROR'), findsOneWidget);
+
+    controller.isListOpen = true;
+    await tester.pump();
+    expect(controller.selectedIssue, isNotNull);
+    expect(find.text('ERROR'), findsNothing); // the list replaces the card
+
+    controller.isActive = false;
+    await tester.pump();
+    expect(controller.issues, isEmpty);
+    expect(controller.isListOpen, isFalse);
+    expect(find.text('RTL Radar'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    controller.dispose();
+  });
 }

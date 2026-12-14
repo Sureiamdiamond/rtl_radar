@@ -80,6 +80,45 @@ bool isFrameworkComposite(Widget widget) => switch (widget) {
   _ => false,
 };
 
+/// The widgets a user passes into a composite's slots (`child`, `title`,
+/// ...). These are user code even when they sit inside a composite.
+List<Widget?> compositeSlots(Widget widget) => switch (widget) {
+  ListTile(:final leading, :final title, :final subtitle, :final trailing) =>
+    <Widget?>[leading, title, subtitle, trailing],
+  AppBar(:final leading, :final title, :final actions, :final bottom) =>
+    <Widget?>[leading, title, ...?actions, bottom],
+  SliverAppBar(:final leading, :final title, :final actions) => <Widget?>[
+    leading,
+    title,
+    ...?actions,
+  ],
+  ButtonStyleButton(:final child) => <Widget?>[child],
+  IconButton(:final icon) => <Widget?>[icon],
+  FloatingActionButton(:final child) => <Widget?>[child],
+  Chip(:final avatar, :final label) => <Widget?>[avatar, label],
+  RawChip(:final avatar, :final label) => <Widget?>[avatar, label],
+  Tooltip(:final child) => <Widget?>[child],
+  Dialog(:final child) => <Widget?>[child],
+  AlertDialog(:final title, :final content, :final actions) => <Widget?>[
+    title,
+    content,
+    ...?actions,
+  ],
+  SnackBar(:final content, :final action) => <Widget?>[content, action],
+  Drawer(:final child) => <Widget?>[child],
+  ExpansionTile(
+    :final leading,
+    :final title,
+    :final subtitle,
+    :final trailing,
+    :final children,
+  ) =>
+    <Widget?>[leading, title, subtitle, trailing, ...children],
+  Badge(:final label, :final child) => <Widget?>[label, child],
+  RawScrollbar(:final child) => <Widget?>[child],
+  _ => const <Widget?>[],
+};
+
 /// Widgets whose own fields are checked, so the widgets they build from
 /// those same fields would only repeat the report.
 bool reportsOwnGeometry(Widget widget) =>

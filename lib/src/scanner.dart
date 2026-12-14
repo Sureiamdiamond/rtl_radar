@@ -70,9 +70,15 @@ class RtlScanner {
     final bool tracked = creationTracked;
     final List<RtlIssue> issues = <RtlIssue>[];
 
-    // Without creation tracking, geometry rules skip everything built inside
-    // Flutter's composite widgets (see [isFrameworkComposite]).
-    void visit(Element element, bool insideComposite, Widget? parent) {
+    // Without creation tracking, geometry rules skip what Flutter's composite
+    // widgets build internally (see [isFrameworkComposite]), but still check
+    // the widgets the app passed into their slots (`child`, `title`, ...).
+    void visit(
+      Element element,
+      bool insideComposite,
+      Widget? parent,
+      List<Widget?> slots,
+    ) {
       final Widget widget = element.widget;
       if (widget is RtlIgnore) return;
       // Hidden routes and offstage subtrees would draw boxes over the
@@ -80,18 +86,26 @@ class RtlScanner {
       if (widget is TickerMode && !widget.enabled) return;
       if (widget is Offstage && widget.offstage) return;
 
+      bool inside = insideComposite;
+      if (inside && slots.any((Widget? s) => identical(s, widget))) {
+        inside = false; // Back in app code.
+      }
       final bool skipGeometry =
           !tracked &&
-          (insideComposite || (parent != null && reportsOwnGeometry(parent)));
+          (inside || (parent != null && reportsOwnGeometry(parent)));
       _check(element, widget, tracked, skipGeometry, relativeTo, issues);
-      final bool childrenInside =
-          insideComposite || (!tracked && isFrameworkComposite(widget));
+
+      List<Widget?> childSlots = slots;
+      if (!tracked && isFrameworkComposite(widget)) {
+        inside = true;
+        childSlots = <Widget?>[...slots, ...compositeSlots(widget)];
+      }
       element.visitChildren((Element child) {
-        visit(child, childrenInside, widget);
+        visit(child, inside, widget, childSlots);
       });
     }
 
-    visit(root, false, null);
+    visit(root, false, null, const <Widget?>[]);
     return issues;
   }
 

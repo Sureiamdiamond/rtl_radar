@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    name: Flutter ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The newest stable, and the oldest version the package supports.
+        include:
+          - name: stable
+            version: ''
+          - name: '3.29.3'
+            version: '3.29.3'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: ${{ matrix.version }}
+          cache: true
+      - run: flutter --version
+      - run: flutter pub get
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos
+      - name: Test
+        run: flutter test
+      - name: Analyze the example
+        working-directory: example
+        run: flutter pub get && flutter analyze --no-fatal-infos
+      - name: Check the package can be published
+        if: matrix.name == 'stable'
+        run: flutter pub publish --dry-run

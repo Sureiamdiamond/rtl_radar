@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import 'issue.dart';
+import 'names.dart';
 import 'rules.dart';
 
 /// Excludes its subtree from RTL checks. Use it for widgets that are
@@ -69,7 +70,9 @@ class RtlScanner {
     final bool tracked = creationTracked;
     final List<RtlIssue> issues = <RtlIssue>[];
 
-    void visit(Element element) {
+    // Without creation tracking, geometry rules skip everything built inside
+    // Flutter's composite widgets (see [isFrameworkComposite]).
+    void visit(Element element, bool insideComposite, Widget? parent) {
       final Widget widget = element.widget;
       if (widget is RtlIgnore) return;
       // Hidden routes and offstage subtrees would draw boxes over the
@@ -77,11 +80,18 @@ class RtlScanner {
       if (widget is TickerMode && !widget.enabled) return;
       if (widget is Offstage && widget.offstage) return;
 
-      _check(element, widget, tracked, relativeTo, issues);
-      element.visitChildren(visit);
+      final bool skipGeometry =
+          !tracked &&
+          (insideComposite || (parent != null && reportsOwnGeometry(parent)));
+      _check(element, widget, tracked, skipGeometry, relativeTo, issues);
+      final bool childrenInside =
+          insideComposite || (!tracked && isFrameworkComposite(widget));
+      element.visitChildren((Element child) {
+        visit(child, childrenInside, widget);
+      });
     }
 
-    visit(root);
+    visit(root, false, null);
     return issues;
   }
 
@@ -128,6 +138,7 @@ class RtlScanner {
     Element element,
     Widget widget,
     bool tracked,
+    bool skipGeometry,
     RenderObject? relativeTo,
     List<RtlIssue> out,
   ) {
@@ -147,6 +158,7 @@ class RtlScanner {
       textDirection: direction,
     );
     for (final RtlRule rule in rules) {
+      if (skipGeometry && rule.checksGeometry) continue;
       final int before = context.findings.length;
       try {
         rule.check(context);
@@ -177,7 +189,7 @@ class RtlScanner {
             severity: f.severity,
             message: f.message,
             suggestion: f.suggestion,
-            widgetType: widget.runtimeType.toString(),
+            widgetType: widgetName(widget),
             location: location,
             rect: rect,
             element: element,

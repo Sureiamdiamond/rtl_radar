@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'bidi.dart';
 import 'issue.dart';
+import 'names.dart';
 
 /// What a rule sees for one widget.
 class RtlRuleContext {
@@ -63,6 +64,12 @@ abstract class RtlRule {
 
   /// A short, kebab-case id such as `directional-insets`.
   String get id;
+
+  /// Whether the rule checks physical geometry (insets, alignment, borders,
+  /// positions). Without widget creation tracking, such rules skip what
+  /// Flutter's own composite widgets build, because those widgets pass
+  /// already-resolved physical values to their children.
+  bool get checksGeometry => false;
 
   /// Inspects `context.widget` and calls `context.report` for problems.
   void check(RtlRuleContext context);
@@ -141,6 +148,9 @@ class DirectionalInsetsRule extends RtlRule {
   const DirectionalInsetsRule();
 
   @override
+  @override
+  bool get checksGeometry => true;
+
   String get id => 'directional-insets';
 
   @override
@@ -164,7 +174,7 @@ class DirectionalInsetsRule extends RtlRule {
       if (value is EdgeInsets && value.left != value.right) {
         context.report(
           RtlSeverity.error,
-          '${w.runtimeType}.$field uses EdgeInsets with left ${_n(value.left)} '
+          '${widgetName(w)}.$field uses EdgeInsets with left ${_n(value.left)} '
           'and right ${_n(value.right)}; it will not mirror.',
           suggestion: _directional(value, context.isRtl),
         );
@@ -196,6 +206,9 @@ class DirectionalAlignmentRule extends RtlRule {
   const DirectionalAlignmentRule();
 
   @override
+  @override
+  bool get checksGeometry => true;
+
   String get id => 'directional-alignment';
 
   static const Map<String, String> _names = <String, String>{
@@ -231,7 +244,7 @@ class DirectionalAlignmentRule extends RtlRule {
               : 'AlignmentDirectional(${_n(x)}, ${_n(value.y)})';
       context.report(
         RtlSeverity.error,
-        '${w.runtimeType}.alignment uses $value, which stays on the same '
+        '${widgetName(w)}.alignment uses $value, which stays on the same '
         'physical side when the layout flips.',
         suggestion: suggestion,
       );
@@ -249,6 +262,9 @@ class DirectionalBordersRule extends RtlRule {
   const DirectionalBordersRule();
 
   @override
+  @override
+  bool get checksGeometry => true;
+
   String get id => 'directional-borders';
 
   @override
@@ -282,7 +298,7 @@ class DirectionalBordersRule extends RtlRule {
           (r.topLeft != r.topRight || r.bottomLeft != r.bottomRight)) {
         context.report(
           RtlSeverity.error,
-          '${w.runtimeType} has a BorderRadius whose left and right corners '
+          '${widgetName(w)} has a BorderRadius whose left and right corners '
           'differ; the rounded corners will not mirror.',
           suggestion: _radius(r, context.isRtl),
         );
@@ -304,7 +320,7 @@ class DirectionalBordersRule extends RtlRule {
       ].join(', ');
       context.report(
         RtlSeverity.error,
-        '${context.widget.runtimeType} has a Border with different left and '
+        '${widgetName(context.widget)} has a Border with different left and '
         'right sides; it will not mirror.',
         suggestion: 'BorderDirectional($args)',
       );
@@ -337,6 +353,9 @@ class DirectionalPositionedRule extends RtlRule {
   const DirectionalPositionedRule();
 
   @override
+  @override
+  bool get checksGeometry => true;
+
   String get id => 'directional-positioned';
 
   @override
@@ -367,7 +386,7 @@ class DirectionalPositionedRule extends RtlRule {
     ].join(', ');
     context.report(
       RtlSeverity.error,
-      '${w.runtimeType} is placed with '
+      '${widgetName(w)} is placed with '
       '${left != null ? 'left' : 'right'}, so it stays on the same physical '
       'side when the layout flips.',
       suggestion: '$replacement($args, child: ...)',
@@ -415,7 +434,7 @@ class TextAlignRule extends RtlRule {
     final String fixed = (isLeft != context.isRtl) ? 'start' : 'end';
     context.report(
       RtlSeverity.warning,
-      '${w.runtimeType} uses $align, which does not follow the text '
+      '${widgetName(w)} uses $align, which does not follow the text '
       'direction.',
       suggestion: 'textAlign: TextAlign.$fixed',
     );
@@ -591,7 +610,7 @@ class HardcodedDirectionRule extends RtlRule {
     if (value == null) return;
     context.report(
       RtlSeverity.info,
-      '${w.runtimeType} forces $value regardless of the app language.',
+      '${widgetName(w)} forces $value regardless of the app language.',
       suggestion:
           'Remove textDirection to inherit it, or wrap the widget in '
           'RtlIgnore if this is intentional.',

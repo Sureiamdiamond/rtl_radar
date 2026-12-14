@@ -225,7 +225,7 @@ RtlRadar.builder(rules: [...RtlRules.all, const PersianLtrRule()]);
 ## Requirements
 
 - Flutter 3.29 or newer (Dart 3.7+).
-- Source file and line numbers need debug mode, started from your IDE or with `flutter run` or `flutter test`. Without creation tracking, every widget is still checked, but no file location is shown.
+- Source file and line numbers need debug mode, started from your IDE or with `flutter run` or `flutter test`. Without creation tracking (release and profile builds, such as the web demo), the radar still works: it skips what Flutter's own widgets build internally and checks the rest, but it cannot show file locations.
 
 ## License
 

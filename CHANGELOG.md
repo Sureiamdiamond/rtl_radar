@@ -1,3 +1,8 @@
+## 0.1.1
+
+* Republish with the full README media: phone-sized GIFs of every feature, the screenshots gallery and the blue look.
+* Includes `RtlRadarController` and the interactive live demo.
+
 ## 0.1.0
 
 * First release.

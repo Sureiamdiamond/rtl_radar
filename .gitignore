@@ -1,0 +1,15 @@
+.dart_tool/
+build/
+pubspec.lock
+.flutter-plugins
+.flutter-plugins-dependencies
+.idea/
+*.iml
+.DS_Store
+example/android/
+example/ios/
+example/web/
+example/macos/
+example/linux/
+example/windows/
+example/test/

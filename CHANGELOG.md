@@ -1,3 +1,8 @@
+## 0.1.3
+
+* Fix four missing `@override` annotations so the package scores full static-analysis points.
+* The RTL Radar icon is now the first screenshot, so it is the package thumbnail on pub.dev.
+
 ## 0.1.2
 
 * Flip can now preview only the selected widget (`RtlFlipScope.selected`, the default) or the whole app (`RtlFlipScope.app`).

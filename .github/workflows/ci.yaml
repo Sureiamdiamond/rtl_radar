@@ -19,7 +19,7 @@ jobs:
           - name: '3.29.3'
             version: '3.29.3'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -36,4 +36,8 @@ jobs:
         run: flutter pub get && flutter analyze --no-fatal-infos
       - name: Check the package can be published
         if: matrix.name == 'stable'
-        run: flutter pub publish --dry-run
+        run: |
+          # Show and undo anything the toolchain changed during the run.
+          git diff
+          git checkout -- .
+          flutter pub publish --dry-run

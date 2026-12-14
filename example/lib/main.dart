@@ -3,7 +3,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:rtl_radar/rtl_radar.dart';
 
-void main() => runApp(const ShopApp());
+import 'demo/phone_frame.dart';
+import 'demo/scenes.dart';
+
+/// Drives the radar from code. Only the guided scenes of the web demo need
+/// it; a normal app can leave `controller` out.
+final RtlRadarController radar = RtlRadarController(
+  active: demoScene != 'overview',
+);
+
+/// Which version of the shop screen is shown.
+final ValueNotifier<bool> showFixed = ValueNotifier<bool>(false);
+
+void main() {
+  runApp(const PhoneFrame(child: ShopApp()));
+  runDemoScene(radar, showFixed);
+}
 
 class ShopApp extends StatelessWidget {
   const ShopApp({super.key});
@@ -29,49 +44,46 @@ class ShopApp extends StatelessWidget {
       ),
       // In your app, keep the default (enabled only in debug builds).
       // The demo turns it on everywhere so the web build shows it too.
-      builder: RtlRadar.builder(enabled: true, initiallyActive: true),
+      builder: RtlRadar.builder(enabled: true, controller: radar),
       home: const ShopPage(),
     );
   }
 }
 
-class ShopPage extends StatefulWidget {
+class ShopPage extends StatelessWidget {
   const ShopPage({super.key});
-
-  @override
-  State<ShopPage> createState() => _ShopPageState();
-}
-
-class _ShopPageState extends State<ShopPage> {
-  bool _fixed = false;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('فروشگاه من')),
-      body: ListView(
-        padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 120),
-        children: <Widget>[
-          SegmentedButton<bool>(
-            segments: const <ButtonSegment<bool>>[
-              ButtonSegment<bool>(
-                value: false,
-                label: Text('نسخه با باگ'),
-                icon: Icon(Icons.bug_report_outlined),
-              ),
-              ButtonSegment<bool>(
-                value: true,
-                label: Text('نسخه درست'),
-                icon: Icon(Icons.check_circle_outline),
-              ),
-            ],
-            selected: <bool>{_fixed},
-            onSelectionChanged:
-                (Set<bool> s) => setState(() => _fixed = s.first),
-          ),
-          const SizedBox(height: 16),
-          if (_fixed) const _FixedShop() else const _BuggyShop(),
-        ],
+      body: ValueListenableBuilder<bool>(
+        valueListenable: showFixed,
+        builder:
+            (BuildContext context, bool fixed, _) => ListView(
+              padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 120),
+              children: <Widget>[
+                SegmentedButton<bool>(
+                  segments: const <ButtonSegment<bool>>[
+                    ButtonSegment<bool>(
+                      value: false,
+                      label: Text('نسخه با باگ'),
+                      icon: Icon(Icons.bug_report_outlined),
+                    ),
+                    ButtonSegment<bool>(
+                      value: true,
+                      label: Text('نسخه درست'),
+                      icon: Icon(Icons.check_circle_outline),
+                    ),
+                  ],
+                  selected: <bool>{fixed},
+                  onSelectionChanged:
+                      (Set<bool> s) => showFixed.value = s.first,
+                ),
+                const SizedBox(height: 16),
+                if (fixed) const _FixedShop() else const _BuggyShop(),
+              ],
+            ),
       ),
     );
   }

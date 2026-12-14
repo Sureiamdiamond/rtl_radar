@@ -14,12 +14,23 @@ const Color _errorColor = Color(0xFFE53935);
 const Color _warningColor = Color(0xFFFFA000);
 const Color _infoColor = Color(0xFF1E88E5);
 const Color _panelColor = Color(0xF20B1A33);
+const Color _accent = Color(0xFF1E88E5);
 
 Color _colorOf(RtlSeverity s) => switch (s) {
   RtlSeverity.error => _errorColor,
   RtlSeverity.warning => _warningColor,
   RtlSeverity.info => _infoColor,
 };
+
+/// What "Flip" turns around. See [RtlRadarController.flipScope].
+enum RtlFlipScope {
+  /// Only the selected issue's widget is previewed in the other direction,
+  /// drawn over the app. The rest of the app keeps its own direction.
+  selected,
+
+  /// The whole app is shown in the other direction.
+  app,
+}
 
 /// Drives an [RtlRadar] from code and exposes what it found.
 ///
@@ -32,6 +43,8 @@ Color _colorOf(RtlSeverity s) => switch (s) {
 /// radar.isActive = true;      // same as tapping the pill
 /// radar.select(0);            // open the first issue's details
 /// radar.isFlipped = true;     // preview the other text direction
+/// radar.flipScope = RtlFlipScope.app; // flip the whole app, not just the
+///                                     // selected widget (the default)
 /// print(radar.issues.length); // what is on screen right now
 /// ```
 class RtlRadarController extends ChangeNotifier {
@@ -41,6 +54,7 @@ class RtlRadarController extends ChangeNotifier {
   bool _active;
   bool _listOpen = false;
   bool _flipped = false;
+  RtlFlipScope _flipScope = RtlFlipScope.selected;
   String? _selected; // RtlIssue.identity
   List<RtlIssue> _issues = const <RtlIssue>[];
 
@@ -69,20 +83,32 @@ class RtlRadarController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Whether the app is shown in the opposite text direction.
+  /// Whether the radar shows the opposite text direction. See [flipScope] for
+  /// what is flipped.
   bool get isFlipped => _flipped;
   set isFlipped(bool value) {
     if (value == _flipped) return;
     _flipped = value;
-    _selected = null;
+    // Flipping the whole app moves every widget, so the selection goes stale.
+    // A preview of the selected widget keeps it.
+    if (_flipScope == RtlFlipScope.app) _selected = null;
+    notifyListeners();
+  }
+
+  /// What [isFlipped] turns around: only the selected issue's widget
+  /// ([RtlFlipScope.selected], the default) or the whole app
+  /// ([RtlFlipScope.app]).
+  RtlFlipScope get flipScope => _flipScope;
+  set flipScope(RtlFlipScope value) {
+    if (value == _flipScope) return;
+    _flipScope = value;
     notifyListeners();
   }
 
   /// The index in [issues] of the issue whose details are shown, or -1.
-  int get selectedIndex =>
-      _selected == null
-          ? -1
-          : _issues.indexWhere((RtlIssue i) => i.identity == _selected);
+  int get selectedIndex => _selected == null
+      ? -1
+      : _issues.indexWhere((RtlIssue i) => i.identity == _selected);
 
   /// The issue whose details are shown, if any.
   RtlIssue? get selectedIssue {
@@ -93,10 +119,9 @@ class RtlRadarController extends ChangeNotifier {
   /// Shows the details of `issues[index]`, or hides them when [index] is
   /// null or out of range. Closes the list.
   void select(int? index) {
-    _selected =
-        (index == null || index < 0 || index >= _issues.length)
-            ? null
-            : _issues[index].identity;
+    _selected = (index == null || index < 0 || index >= _issues.length)
+        ? null
+        : _issues[index].identity;
     _listOpen = false;
     notifyListeners();
   }
@@ -212,11 +237,16 @@ class _RtlRadarState extends State<RtlRadar> {
   RtlRadarController? _ownController;
   Timer? _timer;
   String _signature = '';
-  bool _lastFlipped = false;
+  bool _lastAppFlipped = false;
   Offset _fab = const Offset(12, 24); // from bottom-left
 
   RtlRadarController get _c =>
       widget.controller ?? (_ownController ??= RtlRadarController());
+
+  /// Whether the whole app is shown flipped. Only this moves the widgets, so
+  /// only this needs a rescan.
+  static bool _isAppFlipped(RtlRadarController c) =>
+      c.isFlipped && c.flipScope == RtlFlipScope.app;
 
   @override
   void initState() {
@@ -224,7 +254,7 @@ class _RtlRadarState extends State<RtlRadar> {
     _scanner = _makeScanner();
     if (widget.enabled && widget.initiallyActive) _c._active = true;
     _c.addListener(_onController);
-    _lastFlipped = _c.isFlipped;
+    _lastAppFlipped = _isAppFlipped(_c);
     _syncTimer();
   }
 
@@ -268,8 +298,9 @@ class _RtlRadarState extends State<RtlRadar> {
 
   void _onController() {
     if (!mounted) return;
-    if (_c.isFlipped != _lastFlipped) {
-      _lastFlipped = _c.isFlipped;
+    final bool appFlipped = _isAppFlipped(_c);
+    if (appFlipped != _lastAppFlipped) {
+      _lastAppFlipped = appFlipped;
       _scanSoon();
     }
     _syncTimer();
@@ -300,8 +331,9 @@ class _RtlRadarState extends State<RtlRadar> {
     if (content is! Element || stack == null) return;
     List<RtlIssue> issues = _scanner.scan(content, relativeTo: stack);
     if (!widget.showInfo) {
-      issues =
-          issues.where((RtlIssue i) => i.severity != RtlSeverity.info).toList();
+      issues = issues
+          .where((RtlIssue i) => i.severity != RtlSeverity.info)
+          .toList();
     }
     final String signature = issues
         .map((RtlIssue i) => '${i.identity}@${i.rect}')
@@ -321,18 +353,23 @@ class _RtlRadarState extends State<RtlRadar> {
     final TextDirection ambient =
         Directionality.maybeOf(context) ?? TextDirection.ltr;
     final List<RtlIssue> issues = c.issues;
+    final bool appFlipped = _isAppFlipped(c);
+    // Selected scope: the app stays as it is and the selected widget is
+    // previewed flipped on top of it.
+    final bool previewFlipped = c.isActive && c.isFlipped && !appFlipped;
 
     Widget content = KeyedSubtree(key: _contentKey, child: widget.child);
-    if (c.isFlipped) {
+    if (appFlipped) {
       content = Directionality(
-        textDirection:
-            ambient == TextDirection.rtl
-                ? TextDirection.ltr
-                : TextDirection.rtl,
+        textDirection: ambient == TextDirection.rtl
+            ? TextDirection.ltr
+            : TextDirection.rtl,
         child: content,
       );
     }
 
+    // Stack children below the radar's own chrome: the app, then the preview.
+    final List<Widget> layers = <Widget>[content];
     final List<Widget> chrome = <Widget>[];
     if (c.isActive) {
       final int selected = c.selectedIndex;
@@ -353,14 +390,43 @@ class _RtlRadarState extends State<RtlRadar> {
             child: _Toolbar(
               issues: issues,
               flipped: c.isFlipped,
+              flipScope: c.flipScope,
               listOpen: c.isListOpen,
               onFlip: () => c.isFlipped = !c.isFlipped,
+              onScope: (RtlFlipScope s) => c.flipScope = s,
               onList: () => c.isListOpen = !c.isListOpen,
-              onPrint: c.printReport,
               onClose: () => c.isActive = false,
             ),
           ),
         );
+      if (previewFlipped) {
+        final RtlIssue? picked = c.selectedIssue;
+        if (picked == null) {
+          chrome.add(
+            Positioned(
+              left: 8,
+              right: 8,
+              bottom: 8 + safe.bottom + _Toolbar.height + 8,
+              child: const Center(
+                child: _Hint('Select an issue to preview it flipped'),
+              ),
+            ),
+          );
+        } else if (_canPreview(picked)) {
+          layers.add(_flipPreview(picked));
+        } else {
+          chrome.add(
+            Positioned(
+              left: 8,
+              right: 8,
+              top: 8 + safe.top,
+              child: const Center(
+                child: _Hint("Can't preview this widget. Use Flip: App"),
+              ),
+            ),
+          );
+        }
+      }
       if (selected >= 0 && !c.isListOpen) {
         chrome.add(
           Positioned(
@@ -396,13 +462,12 @@ class _RtlRadarState extends State<RtlRadar> {
           bottom: _fab.dy + safe.bottom,
           child: GestureDetector(
             onTap: () => c.isActive = true,
-            onPanUpdate:
-                (DragUpdateDetails d) => setState(() {
-                  _fab = Offset(
-                    (_fab.dx + d.delta.dx).clamp(0.0, double.infinity),
-                    (_fab.dy - d.delta.dy).clamp(0.0, double.infinity),
-                  );
-                }),
+            onPanUpdate: (DragUpdateDetails d) => setState(() {
+              _fab = Offset(
+                (_fab.dx + d.delta.dx).clamp(0.0, double.infinity),
+                (_fab.dy - d.delta.dy).clamp(0.0, double.infinity),
+              );
+            }),
             child: const _Pill(),
           ),
         ),
@@ -414,11 +479,77 @@ class _RtlRadarState extends State<RtlRadar> {
       textDirection: TextDirection.ltr,
       fit: StackFit.passthrough,
       children: <Widget>[
-        content,
+        ...layers,
         // The radar UI is always laid out left-to-right in English, whatever
-        // the app's direction is.
+        // the app's direction is. The preview is not wrapped: it must look
+        // like the app.
         for (final Widget w in chrome) _Chrome(child: w),
       ],
+    );
+  }
+
+  /// Whether [issue]'s widget can be copied into a preview: it must still be
+  /// on screen and a copy must not clash with a GlobalKey.
+  static bool _canPreview(RtlIssue issue) {
+    final Element? element = issue.element;
+    return element != null &&
+        element.mounted &&
+        issue.rect != null &&
+        element.widget.key is! GlobalKey;
+  }
+
+  /// The widget of [issue], built again flipped in the app's own look and laid
+  /// over its rect. Requires [_canPreview].
+  Widget _flipPreview(RtlIssue issue) {
+    final Element element = issue.element!;
+    final Directionality? direction = element
+        .findAncestorWidgetOfExactType<Directionality>();
+    final TextDirection appDirection =
+        direction?.textDirection ?? TextDirection.ltr;
+    // The theme and text style come from the widget's own place in the app,
+    // so the copy looks the same. find...OfExactType does not make the app
+    // depend on them.
+    final Theme? theme = element.findAncestorWidgetOfExactType<Theme>();
+    final DefaultTextStyle? text = element
+        .findAncestorWidgetOfExactType<DefaultTextStyle>();
+    final IconTheme? icons = element.findAncestorWidgetOfExactType<IconTheme>();
+
+    Widget child = Directionality(
+      textDirection: appDirection == TextDirection.rtl
+          ? TextDirection.ltr
+          : TextDirection.rtl,
+      child: element.widget,
+    );
+    child = Material(type: MaterialType.transparency, child: child);
+    if (text != null) {
+      child = DefaultTextStyle(
+        style: text.style,
+        textAlign: text.textAlign,
+        softWrap: text.softWrap,
+        overflow: text.overflow,
+        maxLines: text.maxLines,
+        textWidthBasis: text.textWidthBasis,
+        textHeightBehavior: text.textHeightBehavior,
+        child: child,
+      );
+    }
+    if (icons != null) child = IconTheme(data: icons.data, child: child);
+    if (theme != null) child = Theme(data: theme.data, child: child);
+
+    return Positioned.fromRect(
+      key: const ValueKey<String>('rtl_radar_flip_preview'),
+      rect: issue.rect!,
+      child: IgnorePointer(
+        child: ClipRect(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: theme?.data.scaffoldBackgroundColor ?? Colors.white,
+              border: Border.all(color: _accent, width: 1.5),
+            ),
+            child: child,
+          ),
+        ),
+      ),
     );
   }
 
@@ -574,10 +705,11 @@ class _Toolbar extends StatelessWidget {
   const _Toolbar({
     required this.issues,
     required this.flipped,
+    required this.flipScope,
     required this.listOpen,
     required this.onFlip,
+    required this.onScope,
     required this.onList,
-    required this.onPrint,
     required this.onClose,
   });
 
@@ -585,10 +717,11 @@ class _Toolbar extends StatelessWidget {
 
   final List<RtlIssue> issues;
   final bool flipped;
+  final RtlFlipScope flipScope;
   final bool listOpen;
   final VoidCallback onFlip;
+  final ValueChanged<RtlFlipScope> onScope;
   final VoidCallback onList;
-  final VoidCallback onPrint;
   final VoidCallback onClose;
 
   @override
@@ -605,37 +738,131 @@ class _Toolbar extends StatelessWidget {
           BoxShadow(blurRadius: 10, color: Color(0x55000000)),
         ],
       ),
-      child: Row(
-        children: <Widget>[
-          const Icon(Icons.radar, size: 16),
-          const SizedBox(width: 8),
-          if (issues.isEmpty)
-            const Text(
-              'No RTL issues',
-              style: TextStyle(color: Color(0xFF81C784)),
-            )
-          else ...<Widget>[
-            _Count(count(RtlSeverity.error), _errorColor),
-            _Count(count(RtlSeverity.warning), _warningColor),
-            _Count(count(RtlSeverity.info), _infoColor),
+      // One FittedBox for the whole row: on a narrow screen (360 dp) the
+      // row shrinks a little instead of overflowing.
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            const Icon(Icons.radar, size: 16),
+            const SizedBox(width: 8),
+            if (issues.isEmpty)
+              const Text(
+                'No RTL issues',
+                style: TextStyle(color: Color(0xFF81C784)),
+              )
+            else ...<Widget>[
+              _Count(count(RtlSeverity.error), _errorColor),
+              _Count(count(RtlSeverity.warning), _warningColor),
+              _Count(count(RtlSeverity.info), _infoColor),
+            ],
+            _ToolButton(
+              icon: Icons.swap_horiz,
+              label: flipped ? 'Flipped' : 'Flip',
+              active: flipped,
+              onTap: onFlip,
+            ),
+            if (flipped) _ScopeSwitch(scope: flipScope, onChanged: onScope),
+            _ToolButton(
+              icon: Icons.list,
+              label: 'List',
+              active: listOpen,
+              onTap: onList,
+            ),
+            _ToolButton(icon: Icons.close, label: '', onTap: onClose),
           ],
-          const Spacer(),
-          _ToolButton(
-            icon: Icons.swap_horiz,
-            label: flipped ? 'Flipped' : 'Flip',
-            active: flipped,
-            onTap: onFlip,
+        ),
+      ),
+    );
+  }
+}
+
+/// The "Selected | App" choice shown next to Flip while flipping.
+class _ScopeSwitch extends StatelessWidget {
+  const _ScopeSwitch({required this.scope, required this.onChanged});
+
+  final RtlFlipScope scope;
+  final ValueChanged<RtlFlipScope> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(left: 4),
+      padding: const EdgeInsets.all(2),
+      decoration: BoxDecoration(
+        color: const Color(0x1FFFFFFF),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          _Segment(
+            label: 'Selected',
+            selected: scope == RtlFlipScope.selected,
+            onTap: () => onChanged(RtlFlipScope.selected),
           ),
-          _ToolButton(
-            icon: Icons.list,
-            label: 'List',
-            active: listOpen,
-            onTap: onList,
+          _Segment(
+            label: 'App',
+            selected: scope == RtlFlipScope.app,
+            onTap: () => onChanged(RtlFlipScope.app),
           ),
-          _ToolButton(icon: Icons.terminal, label: 'Log', onTap: onPrint),
-          _ToolButton(icon: Icons.close, label: '', onTap: onClose),
         ],
       ),
+    );
+  }
+}
+
+class _Segment extends StatelessWidget {
+  const _Segment({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+        decoration: BoxDecoration(
+          color: selected ? const Color(0x55FFFFFF) : null,
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A short line of radar text above the toolbar or at the top of the screen.
+class _Hint extends StatelessWidget {
+  const _Hint(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: _panelColor,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(text, style: const TextStyle(fontSize: 12)),
     );
   }
 }
@@ -772,16 +999,15 @@ class _DetailCard extends StatelessWidget {
               _ToolButton(icon: Icons.close, label: '', onTap: onClose),
             ],
           ),
-          const SizedBox(height: 6),
-          Text(issue.message),
+          const SizedBox(height: 4),
+          Text(issue.message, maxLines: 1, overflow: TextOverflow.ellipsis),
           if (issue.suggestion != null) ...<Widget>[
-            const SizedBox(height: 8),
-            _CopyBox(label: 'Fix', text: issue.suggestion!, monospace: true),
+            const SizedBox(height: 6),
+            _CopyBox(text: issue.suggestion!, monospace: true),
           ],
           if (issue.location != null) ...<Widget>[
             const SizedBox(height: 6),
             _CopyBox(
-              label: 'At',
               text: issue.location!.short,
               copyText: issue.location!.toString(),
             ),
@@ -792,15 +1018,11 @@ class _DetailCard extends StatelessWidget {
   }
 }
 
+/// A copyable line of code or a location. Tapping copies [copyText] (or
+/// [text]).
 class _CopyBox extends StatelessWidget {
-  const _CopyBox({
-    required this.label,
-    required this.text,
-    this.copyText,
-    this.monospace = false,
-  });
+  const _CopyBox({required this.text, this.copyText, this.monospace = false});
 
-  final String label;
   final String text;
   final String? copyText;
   final bool monospace;
@@ -821,10 +1043,6 @@ class _CopyBox extends StatelessWidget {
         ),
         child: Row(
           children: <Widget>[
-            Text(
-              '$label  ',
-              style: const TextStyle(color: Colors.white60, fontSize: 11),
-            ),
             Expanded(
               child: Text(
                 text,
@@ -835,6 +1053,7 @@ class _CopyBox extends StatelessWidget {
                 ),
               ),
             ),
+            const SizedBox(width: 6),
             const Icon(Icons.copy, size: 14, color: Colors.white60),
           ],
         ),
@@ -856,76 +1075,75 @@ class _IssueList extends StatelessWidget {
         color: _panelColor,
         borderRadius: BorderRadius.circular(14),
       ),
-      child:
-          issues.isEmpty
-              ? const Center(child: Text('Nothing to fix on this screen 🎉'))
-              : ListView.separated(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                itemCount: issues.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 1),
-                itemBuilder: (BuildContext context, int i) {
-                  final RtlIssue issue = issues[i];
-                  return GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => onSelect(i),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: <Widget>[
-                          Container(
-                            width: 20,
-                            height: 20,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: _colorOf(issue.severity),
-                              shape: BoxShape.circle,
-                            ),
-                            child: Text(
-                              '${i + 1}',
-                              style: const TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: <Widget>[
-                                Text(
-                                  '${issue.ruleId} · ${issue.widgetType}',
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                Text(
-                                  issue.message,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(color: Colors.white70),
-                                ),
-                                if (issue.location != null)
-                                  Text(
-                                    issue.location!.short,
-                                    style: const TextStyle(
-                                      color: Color(0xFF9CDCFE),
-                                      fontSize: 11,
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
+      child: issues.isEmpty
+          ? const Center(child: Text('Nothing to fix on this screen 🎉'))
+          : ListView.separated(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              itemCount: issues.length,
+              separatorBuilder: (_, _) => const SizedBox(height: 1),
+              itemBuilder: (BuildContext context, int i) {
+                final RtlIssue issue = issues[i];
+                return GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => onSelect(i),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
                     ),
-                  );
-                },
-              ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Container(
+                          width: 20,
+                          height: 20,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: _colorOf(issue.severity),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Text(
+                            '${i + 1}',
+                            style: const TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Text(
+                                '${issue.ruleId} · ${issue.widgetType}',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              Text(
+                                issue.message,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(color: Colors.white70),
+                              ),
+                              if (issue.location != null)
+                                Text(
+                                  issue.location!.short,
+                                  style: const TextStyle(
+                                    color: Color(0xFF9CDCFE),
+                                    fontSize: 11,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
     );
   }
 }

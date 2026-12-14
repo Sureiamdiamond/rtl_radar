@@ -21,6 +21,112 @@ Color _colorOf(RtlSeverity s) => switch (s) {
   RtlSeverity.info => _infoColor,
 };
 
+/// Drives an [RtlRadar] from code and exposes what it found.
+///
+/// Useful for integration tests, screenshots and guided demos:
+///
+/// ```dart
+/// final radar = RtlRadarController();
+/// MaterialApp(builder: RtlRadar.builder(controller: radar), ...);
+///
+/// radar.isActive = true;      // same as tapping the pill
+/// radar.select(0);            // open the first issue's details
+/// radar.isFlipped = true;     // preview the other text direction
+/// print(radar.issues.length); // what is on screen right now
+/// ```
+class RtlRadarController extends ChangeNotifier {
+  /// Creates a controller. The radar starts on when [active] is true.
+  RtlRadarController({bool active = false}) : _active = active;
+
+  bool _active;
+  bool _listOpen = false;
+  bool _flipped = false;
+  String? _selected; // RtlIssue.identity
+  List<RtlIssue> _issues = const <RtlIssue>[];
+
+  /// Whether the radar is scanning and showing its overlay.
+  bool get isActive => _active;
+  set isActive(bool value) {
+    if (value == _active) return;
+    _active = value;
+    if (!value) {
+      _issues = const <RtlIssue>[];
+      _selected = null;
+      _listOpen = false;
+      _flipped = false;
+    }
+    notifyListeners();
+  }
+
+  /// The issues on screen, as of the last scan. Empty while inactive.
+  List<RtlIssue> get issues => _issues;
+
+  /// Whether the list of all issues is open.
+  bool get isListOpen => _listOpen;
+  set isListOpen(bool value) {
+    if (value == _listOpen) return;
+    _listOpen = value;
+    notifyListeners();
+  }
+
+  /// Whether the app is shown in the opposite text direction.
+  bool get isFlipped => _flipped;
+  set isFlipped(bool value) {
+    if (value == _flipped) return;
+    _flipped = value;
+    _selected = null;
+    notifyListeners();
+  }
+
+  /// The index in [issues] of the issue whose details are shown, or -1.
+  int get selectedIndex =>
+      _selected == null
+          ? -1
+          : _issues.indexWhere((RtlIssue i) => i.identity == _selected);
+
+  /// The issue whose details are shown, if any.
+  RtlIssue? get selectedIssue {
+    final int i = selectedIndex;
+    return i < 0 ? null : _issues[i];
+  }
+
+  /// Shows the details of `issues[index]`, or hides them when [index] is
+  /// null or out of range. Closes the list.
+  void select(int? index) {
+    _selected =
+        (index == null || index < 0 || index >= _issues.length)
+            ? null
+            : _issues[index].identity;
+    _listOpen = false;
+    notifyListeners();
+  }
+
+  /// Selects the next issue, wrapping around.
+  void selectNext() => _step(1);
+
+  /// Selects the previous issue, wrapping around.
+  void selectPrevious() => _step(-1);
+
+  void _step(int delta) {
+    if (_issues.isEmpty) return;
+    final int current = selectedIndex;
+    final int n = _issues.length;
+    select(current < 0 ? 0 : ((current + delta) % n + n) % n);
+  }
+
+  /// Prints the full report of [issues] to the console.
+  void printReport() => debugPrint(formatRtlReport(_issues));
+
+  void _updateIssues(List<RtlIssue> issues) {
+    _issues = issues;
+    if (_selected != null &&
+        !issues.any((RtlIssue i) => i.identity == _selected)) {
+      _selected = null;
+    }
+    notifyListeners();
+  }
+}
+
 /// A debug overlay that highlights RTL problems in your app and tells you the
 /// file and line to fix.
 ///
@@ -46,6 +152,7 @@ class RtlRadar extends StatefulWidget {
     this.initiallyActive = false,
     this.showInfo = false,
     this.scanInterval = const Duration(milliseconds: 700),
+    this.controller,
   });
 
   /// Returns a builder for `MaterialApp.builder` / `CupertinoApp.builder`.
@@ -55,6 +162,7 @@ class RtlRadar extends StatefulWidget {
     List<String> ignorePaths = const <String>[],
     bool initiallyActive = false,
     bool showInfo = false,
+    RtlRadarController? controller,
   }) {
     return (BuildContext context, Widget? child) => RtlRadar(
       enabled: enabled,
@@ -62,6 +170,7 @@ class RtlRadar extends StatefulWidget {
       ignorePaths: ignorePaths,
       initiallyActive: initiallyActive,
       showInfo: showInfo,
+      controller: controller,
       child: child ?? const SizedBox.shrink(),
     );
   }
@@ -87,6 +196,10 @@ class RtlRadar extends StatefulWidget {
   /// How often the screen is rescanned while the radar is on.
   final Duration scanInterval;
 
+  /// Drives the radar from code (switch it on, select an issue, open the
+  /// list, flip the direction) and exposes the issues it found. Optional.
+  final RtlRadarController? controller;
+
   @override
   State<RtlRadar> createState() => _RtlRadarState();
 }
@@ -96,20 +209,23 @@ class _RtlRadarState extends State<RtlRadar> {
   final GlobalKey _stackKey = GlobalKey(debugLabel: 'rtl_radar stack');
 
   late RtlScanner _scanner;
+  RtlRadarController? _ownController;
   Timer? _timer;
-  bool _active = false;
-  bool _listOpen = false;
-  TextDirection? _forced;
-  List<RtlIssue> _issues = const <RtlIssue>[];
   String _signature = '';
-  String? _selected; // RtlIssue.identity
+  bool _lastFlipped = false;
   Offset _fab = const Offset(12, 24); // from bottom-left
+
+  RtlRadarController get _c =>
+      widget.controller ?? (_ownController ??= RtlRadarController());
 
   @override
   void initState() {
     super.initState();
     _scanner = _makeScanner();
-    if (widget.enabled && widget.initiallyActive) _setActive(true);
+    if (widget.enabled && widget.initiallyActive) _c._active = true;
+    _c.addListener(_onController);
+    _lastFlipped = _c.isFlipped;
+    _syncTimer();
   }
 
   RtlScanner _makeScanner() =>
@@ -118,15 +234,22 @@ class _RtlRadarState extends State<RtlRadar> {
   @override
   void didUpdateWidget(RtlRadar old) {
     super.didUpdateWidget(old);
+    final RtlRadarController oldController =
+        old.controller ?? (_ownController ??= RtlRadarController());
+    if (oldController != _c) {
+      oldController.removeListener(_onController);
+      _c.addListener(_onController);
+      _signature = '';
+    }
     if (old.rules != widget.rules ||
         !listEquals(old.ignorePaths, widget.ignorePaths)) {
       _scanner = _makeScanner();
     }
-    if (old.scanInterval != widget.scanInterval && _active) {
+    if (old.scanInterval != widget.scanInterval) {
       _timer?.cancel();
-      _timer = Timer.periodic(widget.scanInterval, (_) => _scan());
+      _timer = null;
     }
-    if (!widget.enabled && _active) _setActive(false);
+    _syncTimer();
   }
 
   @override
@@ -138,22 +261,31 @@ class _RtlRadarState extends State<RtlRadar> {
   @override
   void dispose() {
     _timer?.cancel();
+    _c.removeListener(_onController);
+    _ownController?.dispose();
     super.dispose();
   }
 
-  void _setActive(bool value) {
-    _timer?.cancel();
-    _timer = null;
-    _active = value;
-    if (value) {
+  void _onController() {
+    if (!mounted) return;
+    if (_c.isFlipped != _lastFlipped) {
+      _lastFlipped = _c.isFlipped;
+      _scanSoon();
+    }
+    _syncTimer();
+    setState(() {});
+  }
+
+  /// Runs the scan timer exactly while the radar is enabled and active.
+  void _syncTimer() {
+    final bool want = widget.enabled && _c.isActive;
+    if (want && _timer == null) {
       _timer = Timer.periodic(widget.scanInterval, (_) => _scan());
       _scanSoon();
-    } else {
-      _issues = const <RtlIssue>[];
+    } else if (!want && _timer != null) {
+      _timer!.cancel();
+      _timer = null;
       _signature = '';
-      _selected = null;
-      _listOpen = false;
-      _forced = null;
     }
   }
 
@@ -162,7 +294,7 @@ class _RtlRadarState extends State<RtlRadar> {
   }
 
   void _scan() {
-    if (!mounted || !_active) return;
+    if (!mounted || !widget.enabled || !_c.isActive) return;
     final BuildContext? content = _contentKey.currentContext;
     final RenderObject? stack = _stackKey.currentContext?.findRenderObject();
     if (content is! Element || stack == null) return;
@@ -175,117 +307,85 @@ class _RtlRadarState extends State<RtlRadar> {
         .map((RtlIssue i) => '${i.identity}@${i.rect}')
         .join('\n');
     if (signature == _signature) return;
-    setState(() {
-      _issues = issues;
-      _signature = signature;
-      if (_selected != null &&
-          !issues.any((RtlIssue i) => i.identity == _selected)) {
-        _selected = null;
-      }
-    });
-  }
-
-  int get _selectedIndex =>
-      _issues.indexWhere((RtlIssue i) => i.identity == _selected);
-
-  void _select(int index) {
-    setState(() {
-      _selected = _issues[index].identity;
-      _listOpen = false;
-    });
-  }
-
-  void _step(int delta) {
-    if (_issues.isEmpty) return;
-    final int current = _selectedIndex;
-    final int next = current < 0 ? 0 : (current + delta) % _issues.length;
-    _select(next < 0 ? next + _issues.length : next);
-  }
-
-  void _flip(TextDirection ambient) {
-    setState(() {
-      _forced =
-          _forced == null
-              ? (ambient == TextDirection.rtl
-                  ? TextDirection.ltr
-                  : TextDirection.rtl)
-              : null;
-      _selected = null;
-    });
-    _scanSoon();
-  }
-
-  void _printReport() {
-    debugPrint(formatRtlReport(_issues));
+    _signature = signature;
+    _c._updateIssues(issues);
   }
 
   @override
   Widget build(BuildContext context) {
     if (!widget.enabled) return widget.child;
 
-    Widget content = KeyedSubtree(key: _contentKey, child: widget.child);
-    if (_forced != null) {
-      content = Directionality(textDirection: _forced!, child: content);
-    }
-
+    final RtlRadarController c = _c;
     final MediaQueryData? media = MediaQuery.maybeOf(context);
     final EdgeInsets safe = media?.padding ?? EdgeInsets.zero;
     final TextDirection ambient =
         Directionality.maybeOf(context) ?? TextDirection.ltr;
+    final List<RtlIssue> issues = c.issues;
+
+    Widget content = KeyedSubtree(key: _contentKey, child: widget.child);
+    if (c.isFlipped) {
+      content = Directionality(
+        textDirection:
+            ambient == TextDirection.rtl
+                ? TextDirection.ltr
+                : TextDirection.rtl,
+        child: content,
+      );
+    }
 
     final List<Widget> chrome = <Widget>[];
-    if (_active) {
-      final int selected = _selectedIndex;
+    if (c.isActive) {
+      final int selected = c.selectedIndex;
       chrome
         ..add(
           Positioned.fill(
             child: IgnorePointer(
-              child: CustomPaint(painter: _IssuePainter(_issues, selected)),
+              child: CustomPaint(painter: _IssuePainter(issues, selected)),
             ),
           ),
         )
-        ..addAll(_badges(selected))
+        ..addAll(_badges(issues, selected))
         ..add(
           Positioned(
             left: 8,
             right: 8,
             bottom: 8 + safe.bottom,
             child: _Toolbar(
-              issues: _issues,
-              flipped: _forced != null,
-              listOpen: _listOpen,
-              onFlip: () => _flip(ambient),
-              onList: () => setState(() => _listOpen = !_listOpen),
-              onPrint: _printReport,
-              onClose: () => setState(() => _setActive(false)),
+              issues: issues,
+              flipped: c.isFlipped,
+              listOpen: c.isListOpen,
+              onFlip: () => c.isFlipped = !c.isFlipped,
+              onList: () => c.isListOpen = !c.isListOpen,
+              onPrint: c.printReport,
+              onClose: () => c.isActive = false,
             ),
           ),
         );
-      if (selected >= 0 && !_listOpen) {
+      if (selected >= 0 && !c.isListOpen) {
         chrome.add(
           Positioned(
             left: 8,
             right: 8,
             bottom: 8 + safe.bottom + _Toolbar.height + 8,
             child: _DetailCard(
-              issue: _issues[selected],
+              issue: issues[selected],
               index: selected,
-              total: _issues.length,
-              onPrevious: () => _step(-1),
-              onNext: () => _step(1),
-              onClose: () => setState(() => _selected = null),
+              total: issues.length,
+              onPrevious: c.selectPrevious,
+              onNext: c.selectNext,
+              onClose: () => c.select(null),
             ),
           ),
         );
       }
-      if (_listOpen) {
+      if (c.isListOpen) {
         chrome.add(
           Positioned(
             left: 8,
             right: 8,
             top: 8 + safe.top,
             bottom: 8 + safe.bottom + _Toolbar.height + 8,
-            child: _IssueList(issues: _issues, onSelect: _select),
+            child: _IssueList(issues: issues, onSelect: c.select),
           ),
         );
       }
@@ -295,7 +395,7 @@ class _RtlRadarState extends State<RtlRadar> {
           left: _fab.dx,
           bottom: _fab.dy + safe.bottom,
           child: GestureDetector(
-            onTap: () => setState(() => _setActive(true)),
+            onTap: () => c.isActive = true,
             onPanUpdate:
                 (DragUpdateDetails d) => setState(() {
                   _fab = Offset(
@@ -322,12 +422,12 @@ class _RtlRadarState extends State<RtlRadar> {
     );
   }
 
-  List<Widget> _badges(int selected) {
+  List<Widget> _badges(List<RtlIssue> issues, int selected) {
     const double size = 18;
     final Map<Offset, int> stacked = <Offset, int>{};
     final List<Widget> badges = <Widget>[];
-    for (int i = 0; i < _issues.length; i++) {
-      final Rect? rect = _issues[i].rect;
+    for (int i = 0; i < issues.length; i++) {
+      final Rect? rect = issues[i].rect;
       if (rect == null) continue;
       final int n = stacked[rect.topLeft] ?? 0;
       stacked[rect.topLeft] = n + 1;
@@ -339,13 +439,13 @@ class _RtlRadarState extends State<RtlRadar> {
           ),
           top: (rect.top - size / 2).clamp(0.0, double.infinity),
           child: GestureDetector(
-            onTap: () => _select(i),
+            onTap: () => _c.select(i),
             child: Container(
               width: size,
               height: size,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: _colorOf(_issues[i].severity),
+                color: _colorOf(issues[i].severity),
                 shape: BoxShape.circle,
                 border: Border.all(
                   color: Colors.white,

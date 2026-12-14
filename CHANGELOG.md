@@ -1,7 +1,7 @@
 ## 0.1.1
 
-* Republish with the full README media: phone-sized GIFs of every feature, the screenshots gallery and the blue look.
-* Includes `RtlRadarController` and the interactive live demo.
+* Flip can now preview only the selected widget (`RtlFlipScope.selected`, the default) or the whole app (`RtlFlipScope.app`).
+* Simpler toolbar and detail card. The Log button is removed; `printReport()` stays.
 
 ## 0.1.0
 

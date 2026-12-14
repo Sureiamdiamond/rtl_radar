@@ -28,9 +28,9 @@
 - Highlights each problem on the screen with a numbered badge and an outline.
 - Shows the source `file:line:column` of the widget, using Flutter's widget creation tracking. Only widgets from your own code are reported.
 - Gives a copyable fix for each issue, such as `EdgeInsetsDirectional.only(start: 24)`.
-- Flip button that toggles the app between LTR and RTL, so you can check both directions.
+- Flip button that switches the text direction, so you can check both directions. It flips only the selected issue's widget (the default) or the whole app.
 - List view of all issues, with previous and next navigation.
-- Log button that prints the full report to the console.
+- `printReport()` on the controller prints the full report to the console.
 - Eight built-in rules, plus your own custom rules.
 - Skip a subtree with `RtlIgnore`, or skip files by path with `ignorePaths`.
 - No dependencies beyond the Flutter SDK.
@@ -179,6 +179,7 @@ radar.isActive = true;      // same as tapping the pill
 radar.select(0);            // show the first issue's details
 radar.isListOpen = true;    // show every issue
 radar.isFlipped = true;     // preview the other direction
+radar.flipScope = RtlFlipScope.app; // flip the whole app (default: selected widget only)
 print(radar.issues.length); // what is on screen right now
 ```
 
@@ -194,7 +195,7 @@ testWidgets('home screen has no RTL issues', (tester) async {
 });
 ```
 
-`formatRtlReport` returns the same readable text that the **Log** button prints.
+`formatRtlReport` returns the same readable text that `RtlRadarController.printReport()` prints.
 
 ## Ignoring things
 

@@ -33,9 +33,9 @@
 - هر مشکل را روی صفحه با یک نشان شماره‌دار و یک کادر مشخص می‌کند.
 - مسیر منبع هر `widget` را به شکل `file:line:column` نشان می‌دهد؛ این کار با ردیابی ساخت `widget` در Flutter انجام می‌شود. فقط `widget`هایی که خودتان نوشته‌اید گزارش می‌شوند.
 - برای هر مشکل یک اصلاح قابل کپی ارائه می‌دهد، مثل `EdgeInsetsDirectional.only(start: 24)`.
-- دکمه‌ی Flip برنامه را بین چیدمان LTR و RTL جابه‌جا می‌کند تا هر دو جهت را بررسی کنید.
+- دکمه‌ی Flip جهت متن را برعکس می‌کند تا هر دو جهت را بررسی کنید. می‌توانید فقط ویجت مورد انتخاب‌شده را برعکس کنید (پیش‌فرض) یا کل برنامه را.
 - نمای فهرستی از همه‌ی مشکلات با دکمه‌های قبلی و بعدی.
-- دکمه‌ی Log کل گزارش را در کنسول چاپ می‌کند.
+- متد `printReport()` روی کنترلر، کل گزارش را در کنسول چاپ می‌کند.
 - هشت قانون داخلی و امکان تعریف قوانین سفارشی خودتان.
 - با `RtlIgnore` یک زیردرخت را نادیده بگیرید، یا با `ignorePaths` فایل‌ها را بر اساس مسیرشان کنار بگذارید.
 - به هیچ چیزی جز SDK فلاتر وابسته نیست.
@@ -214,6 +214,7 @@ radar.isActive = true;      // same as tapping the pill
 radar.select(0);            // show the first issue's details
 radar.isListOpen = true;    // show every issue
 radar.isFlipped = true;     // preview the other direction
+radar.flipScope = RtlFlipScope.app; // flip the whole app (default: selected widget only)
 print(radar.issues.length); // what is on screen right now
 ```
 
@@ -235,7 +236,7 @@ testWidgets('home screen has no RTL issues', (tester) async {
 
 <div dir="rtl">
 
-`formatRtlReport` همان متن خوانای گزارشی را برمی‌گرداند که دکمه‌ی **Log** چاپ می‌کند.
+`formatRtlReport` همان متن خوانای گزارشی را برمی‌گرداند که `RtlRadarController.printReport()` چاپ می‌کند.
 
 ## نادیده گرفتن موارد
 

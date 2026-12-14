@@ -45,9 +45,21 @@
 
 [دموی زنده](https://sureiamdiamond.github.io/rtl_radar/) را باز کنید: یک صفحه‌ی فروشگاه فارسی با سوئیچی بین نسخه‌ی دارای باگ و نسخه‌ی اصلاح‌شده. RTL Radar روشن شروع می‌شود؛ روی یکی از نشان‌های شماره‌دار بزنید تا مشکل و اصلاحش را ببینید، یا به نسخه‌ی درست بروید و ببینید شمارش به صفر می‌رسد. (دموی وب یک build از نوع release است، پس مسیر فایل‌ها را نشان نمی‌دهد. برای دیدنشان، [نمونه](https://github.com/Sureiamdiamond/rtl_radar/tree/main/example) را در حالت debug اجرا کنید.)
 
-| نسخه با باگ: ۱۰ مشکل پیدا شد | نسخه درست: هیچ مشکلی نمانده |
-| --- | --- |
-| <img src="https://raw.githubusercontent.com/Sureiamdiamond/rtl_radar/main/doc/images/demo-buggy.jpg" alt="RTL Radar در حال نشان دادن باگ‌ها"> | <img src="https://raw.githubusercontent.com/Sureiamdiamond/rtl_radar/main/doc/images/demo-fixed.jpg" alt="همان صفحه بعد از اصلاح"> |
+</div>
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Sureiamdiamond/rtl_radar/main/doc/media/tour.gif" width="300" alt="تور RTL Radar">
+</p>
+
+| **۱. روشن کردن** | **۲. زدن روی نشان** | **۳. فهرست همه مشکلات** |
+| :---: | :---: | :---: |
+| <img src="https://raw.githubusercontent.com/Sureiamdiamond/rtl_radar/main/doc/media/overview.gif" width="240" alt="۱. روشن کردن"> | <img src="https://raw.githubusercontent.com/Sureiamdiamond/rtl_radar/main/doc/media/details.gif" width="240" alt="۲. زدن روی نشان"> | <img src="https://raw.githubusercontent.com/Sureiamdiamond/rtl_radar/main/doc/media/list.gif" width="240" alt="۳. فهرست همه مشکلات"> |
+
+| **۴. برعکس کردن جهت** | **۵. اصلاح؛ شمارش صفر می‌شود** |
+| :---: | :---: |
+| <img src="https://raw.githubusercontent.com/Sureiamdiamond/rtl_radar/main/doc/media/flip.gif" width="240" alt="۴. برعکس کردن جهت"> | <img src="https://raw.githubusercontent.com/Sureiamdiamond/rtl_radar/main/doc/media/fix.gif" width="240" alt="۵. اصلاح؛ شمارش صفر می‌شود"> |
+
+<div dir="rtl">
 
 ## نصب
 
@@ -183,6 +195,29 @@ Text(BidiFix.fix('من با C++ و .NET کار می‌کنم', rtl: true))
 | `BidiFix.fix(text, rtl: true)` | هر مشکلی را که `BidiAnalyzer` پیدا کند می‌پیچد، و اگر مشکلی نباشد، `text` را بدون تغییر برمی‌گرداند |
 
 اگر خواستید متن را خودتان بررسی کنید، `BidiAnalyzer.analyze(text, rtl: true)` فهرستی از اشیای `BidiIssue` را برای آن رشته برمی‌گرداند.
+
+## کنترل از داخل کد
+
+با `RtlRadarController` می‌توانید رادار را روشن کنید، جزئیات یک مشکل یا فهرست را باز کنید، جهت را برعکس کنید و به مشکلات پیدا‌شده دسترسی داشته باشید. برای تست‌های integration، گرفتن اسکرین‌شات و دموهای راهنما مفید است (گیف‌های بالا هم همین‌طور ضبط شده‌اند).
+
+</div>
+
+```dart
+final radar = RtlRadarController();
+
+MaterialApp(
+  builder: RtlRadar.builder(controller: radar),
+  home: const HomePage(),
+);
+
+radar.isActive = true;      // same as tapping the pill
+radar.select(0);            // show the first issue's details
+radar.isListOpen = true;    // show every issue
+radar.isFlipped = true;     // preview the other direction
+print(radar.issues.length); // what is on screen right now
+```
+
+<div dir="rtl">
 
 ## استفاده در تست‌ها
 

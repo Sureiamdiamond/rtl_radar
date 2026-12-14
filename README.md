@@ -40,9 +40,17 @@
 
 Open the [live demo](https://sureiamdiamond.github.io/rtl_radar/): a Persian shop screen with a switch between a buggy and a fixed version. The radar starts on; tap a numbered badge to see the problem and its fix, or switch to the fixed version and watch the count drop to zero. (The web demo is a release build, so it shows no source locations; run the [example](https://github.com/Sureiamdiamond/rtl_radar/tree/main/example) in debug mode to see them.)
 
-| Buggy version: 10 issues found | Fixed version: nothing left |
-| --- | --- |
-| <img src="https://raw.githubusercontent.com/Sureiamdiamond/rtl_radar/main/doc/images/demo-buggy.jpg" alt="RTL Radar highlighting RTL bugs"> | <img src="https://raw.githubusercontent.com/Sureiamdiamond/rtl_radar/main/doc/images/demo-fixed.jpg" alt="The same screen after the fixes"> |
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Sureiamdiamond/rtl_radar/main/doc/media/tour.gif" width="300" alt="RTL Radar tour">
+</p>
+
+| **1. Turn it on** | **2. Tap a badge** | **3. All issues in a list** |
+| :---: | :---: | :---: |
+| <img src="https://raw.githubusercontent.com/Sureiamdiamond/rtl_radar/main/doc/media/overview.gif" width="240" alt="1. Turn it on"> | <img src="https://raw.githubusercontent.com/Sureiamdiamond/rtl_radar/main/doc/media/details.gif" width="240" alt="2. Tap a badge"> | <img src="https://raw.githubusercontent.com/Sureiamdiamond/rtl_radar/main/doc/media/list.gif" width="240" alt="3. All issues in a list"> |
+
+| **4. Flip the direction** | **5. Fix it, count drops to 0** |
+| :---: | :---: |
+| <img src="https://raw.githubusercontent.com/Sureiamdiamond/rtl_radar/main/doc/media/flip.gif" width="240" alt="4. Flip the direction"> | <img src="https://raw.githubusercontent.com/Sureiamdiamond/rtl_radar/main/doc/media/fix.gif" width="240" alt="5. Fix it, count drops to 0"> |
 
 ## Install
 
@@ -154,6 +162,25 @@ Text(BidiFix.fix('من با C++ و .NET کار می‌کنم', rtl: true))
 | `BidiFix.fix(text, rtl: true)` | Wraps every problem that `BidiAnalyzer` finds, and returns `text` unchanged when there is none |
 
 `BidiAnalyzer.analyze(text, rtl: true)` returns the list of `BidiIssue` objects for a string, if you want to check text yourself.
+
+## Drive it from code
+
+`RtlRadarController` switches the radar on, opens an issue or the list, flips the direction and exposes what it found. It is handy for integration tests, screenshots and guided demos (the GIFs above are recorded this way).
+
+```dart
+final radar = RtlRadarController();
+
+MaterialApp(
+  builder: RtlRadar.builder(controller: radar),
+  home: const HomePage(),
+);
+
+radar.isActive = true;      // same as tapping the pill
+radar.select(0);            // show the first issue's details
+radar.isListOpen = true;    // show every issue
+radar.isFlipped = true;     // preview the other direction
+print(radar.issues.length); // what is on screen right now
+```
 
 ## Use it in tests
 

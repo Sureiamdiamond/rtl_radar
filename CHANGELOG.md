@@ -1,7 +1,12 @@
-## 0.1.1
+## 0.1.2
 
 * Flip can now preview only the selected widget (`RtlFlipScope.selected`, the default) or the whole app (`RtlFlipScope.app`).
 * Simpler toolbar and detail card. The Log button is removed; `printReport()` stays.
+
+## 0.1.1
+
+* Republished with phone-sized GIFs of every feature, the screenshot gallery and the blue look.
+* Added `RtlRadarController` and the interactive live demo.
 
 ## 0.1.0
 

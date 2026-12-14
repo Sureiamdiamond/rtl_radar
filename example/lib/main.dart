@@ -23,6 +23,9 @@ class ShopApp extends StatelessWidget {
       theme: ThemeData(
         colorSchemeSeed: const Color(0xFF1E6FD9),
         fontFamily: 'Vazirmatn',
+        // Android-style page transitions everywhere, so the web demo looks
+        // the same in every browser.
+        platform: TargetPlatform.android,
       ),
       // In your app, keep the default (enabled only in debug builds).
       // The demo turns it on everywhere so the web build shows it too.

@@ -69,6 +69,9 @@ class RtlScanner {
   List<RtlIssue> scan(Element root, {RenderObject? relativeTo}) {
     final bool tracked = creationTracked;
     final List<RtlIssue> issues = <RtlIssue>[];
+    // Without tracking, a widget that fills the whole screen is almost
+    // always Flutter's own scaffolding, so geometry rules skip it.
+    final Rect? screen = tracked ? null : _rectOf(root, relativeTo);
 
     // Without creation tracking, geometry rules skip what Flutter's composite
     // widgets build internally (see [isFrameworkComposite]), but still check
@@ -90,7 +93,14 @@ class RtlScanner {
       if (inside && slots.any((Widget? s) => identical(s, widget))) {
         inside = false; // Back in app code.
       }
-      final bool skipGeometry = !tracked && inside;
+      bool skipGeometry = !tracked && inside;
+      if (!tracked && !skipGeometry && screen != null) {
+        final Rect? r = _rectOf(element, relativeTo);
+        skipGeometry =
+            r != null &&
+            r.width >= screen.width * 0.95 &&
+            r.height >= screen.height * 0.95;
+      }
       _check(element, widget, tracked, skipGeometry, relativeTo, issues);
 
       List<Widget?> childSlots = slots;

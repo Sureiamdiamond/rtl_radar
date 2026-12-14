@@ -47,6 +47,8 @@ bool isFrameworkComposite(Widget widget) => switch (widget) {
   Container() ||
   AnimatedContainer() ||
   Card() ||
+  PositionedDirectional() ||
+  AnimatedPositionedDirectional() ||
   ListTile() ||
   AppBar() ||
   SliverAppBar() ||
@@ -122,5 +124,7 @@ List<Widget?> compositeSlots(Widget widget) => switch (widget) {
   Container(:final child) => <Widget?>[child],
   AnimatedContainer(:final child) => <Widget?>[child],
   Card(:final child) => <Widget?>[child],
+  PositionedDirectional(:final child) => <Widget?>[child],
+  AnimatedPositionedDirectional(:final child) => <Widget?>[child],
   _ => const <Widget?>[],
 };

@@ -72,11 +72,15 @@ class _Script {
   }
 
   // Positions of the radar's own controls (see the package's radar.dart).
+  // Measured from the right edge of the toolbar; the flip button moves
+  // when the "Selected | App" switch appears next to it.
   Offset get pill => Offset(66, screen.height - 40);
   Offset toolbarButton(double fromRight) =>
       Offset(screen.width - fromRight, screen.height - 32);
-  Offset get flipButton => toolbarButton(205);
-  Offset get listButton => toolbarButton(146);
+  Offset get flipButton => toolbarButton(124);
+  Offset get flippedButton => toolbarButton(221);
+  Offset get appSegment => toolbarButton(113);
+  Offset get listButton => toolbarButton(65);
 
   // Positions in the demo app.
   Offset get fixedSegment => Offset(screen.width / 4 + 8, 84);
@@ -129,11 +133,21 @@ class _Script {
 
   Future<void> flip() async {
     radar.isActive = true;
-    await caption('Flip previews the app in the other direction');
+    radar.flipScope = RtlFlipScope.selected;
+    await caption('Select an issue, then flip only that widget');
+    if (radar.issues.isNotEmpty) {
+      await tap(badgeOf(radar.issues.first));
+      radar.select(0);
+    }
+    await wait(1200);
     await tap(flipButton);
     radar.isFlipped = true;
-    await wait(2600);
-    await tap(flipButton);
+    await wait(2200);
+    await caption('Or flip the whole app');
+    await tap(appSegment);
+    radar.flipScope = RtlFlipScope.app;
+    await wait(1800);
+    await tap(flippedButton);
     radar.isFlipped = false;
     await wait(1200);
   }

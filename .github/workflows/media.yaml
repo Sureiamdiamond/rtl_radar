@@ -1,0 +1,46 @@
+name: Media
+
+# Records the README GIFs and screenshots from the example app.
+# Run it from the Actions tab after the demo changes.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Build the demo
+        working-directory: example
+        run: |
+          flutter create --platforms=web --project-name rtl_radar_example .
+          flutter pub get
+          flutter build web --release --no-web-resources-cdn --pwa-strategy=none
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Playwright and ffmpeg
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Record the scenes
+        run: python tool/record_media.py example/build/web doc/media
+      - uses: actions/upload-artifact@v4
+        with:
+          name: media
+          path: doc/media
+      - name: Commit the media
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add doc/media
+          git commit -m "Update demo GIFs and screenshots" || echo "No changes"
+          git push

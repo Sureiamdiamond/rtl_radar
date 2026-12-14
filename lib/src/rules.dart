@@ -148,9 +148,9 @@ class DirectionalInsetsRule extends RtlRule {
   const DirectionalInsetsRule();
 
   @override
-  @override
   bool get checksGeometry => true;
 
+  @override
   String get id => 'directional-insets';
 
   @override
@@ -206,9 +206,9 @@ class DirectionalAlignmentRule extends RtlRule {
   const DirectionalAlignmentRule();
 
   @override
-  @override
   bool get checksGeometry => true;
 
+  @override
   String get id => 'directional-alignment';
 
   static const Map<String, String> _names = <String, String>{
@@ -262,9 +262,9 @@ class DirectionalBordersRule extends RtlRule {
   const DirectionalBordersRule();
 
   @override
-  @override
   bool get checksGeometry => true;
 
+  @override
   String get id => 'directional-borders';
 
   @override
@@ -353,9 +353,9 @@ class DirectionalPositionedRule extends RtlRule {
   const DirectionalPositionedRule();
 
   @override
-  @override
   bool get checksGeometry => true;
 
+  @override
   String get id => 'directional-positioned';
 
   @override

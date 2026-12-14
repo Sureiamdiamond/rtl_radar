@@ -40,6 +40,10 @@
 
 Open the [live demo](https://sureiamdiamond.github.io/rtl_radar/): a Persian shop screen with a switch between a buggy and a fixed version. The radar starts on; tap a numbered badge to see the problem and its fix, or switch to the fixed version and watch the count drop to zero. (The web demo is a release build, so it shows no source locations; run the [example](https://github.com/Sureiamdiamond/rtl_radar/tree/main/example) in debug mode to see them.)
 
+| Buggy version: 10 issues found | Fixed version: nothing left |
+| --- | --- |
+| <img src="https://raw.githubusercontent.com/Sureiamdiamond/rtl_radar/main/doc/images/demo-buggy.jpg" alt="RTL Radar highlighting RTL bugs"> | <img src="https://raw.githubusercontent.com/Sureiamdiamond/rtl_radar/main/doc/images/demo-fixed.jpg" alt="The same screen after the fixes"> |
+
 ## Install
 
 ```sh

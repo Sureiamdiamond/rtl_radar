@@ -14,6 +14,10 @@ topics:
   - persian
 
 screenshots:
+  - description: RTL Radar highlights RTL layout and bidi text bugs on the live screen.
+    path: doc/images/demo-buggy.jpg
+  - description: The same screen after the fixes, with nothing left to report.
+    path: doc/images/demo-fixed.jpg
   - description: RTL Radar finds RTL layout and bidi text bugs in Flutter apps.
     path: doc/images/banner.png
 

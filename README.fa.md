@@ -45,6 +45,10 @@
 
 [دموی زنده](https://sureiamdiamond.github.io/rtl_radar/) را باز کنید: یک صفحه‌ی فروشگاه فارسی با سوئیچی بین نسخه‌ی دارای باگ و نسخه‌ی اصلاح‌شده. RTL Radar روشن شروع می‌شود؛ روی یکی از نشان‌های شماره‌دار بزنید تا مشکل و اصلاحش را ببینید، یا به نسخه‌ی درست بروید و ببینید شمارش به صفر می‌رسد. (دموی وب یک build از نوع release است، پس مسیر فایل‌ها را نشان نمی‌دهد. برای دیدنشان، [نمونه](https://github.com/Sureiamdiamond/rtl_radar/tree/main/example) را در حالت debug اجرا کنید.)
 
+| نسخه با باگ: ۱۰ مشکل پیدا شد | نسخه درست: هیچ مشکلی نمانده |
+| --- | --- |
+| <img src="https://raw.githubusercontent.com/Sureiamdiamond/rtl_radar/main/doc/images/demo-buggy.jpg" alt="RTL Radar در حال نشان دادن باگ‌ها"> | <img src="https://raw.githubusercontent.com/Sureiamdiamond/rtl_radar/main/doc/images/demo-fixed.jpg" alt="همان صفحه بعد از اصلاح"> |
+
 ## نصب
 
 </div>

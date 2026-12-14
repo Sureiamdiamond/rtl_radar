@@ -24,7 +24,7 @@ from playwright.async_api import async_playwright
 
 PORT = 8765
 WIDTH, HEIGHT = 390, 844  # logical phone screen
-SCALE = 2  # record at 2x for sharp text
+SCALE = 2  # stills are taken at 2x for sharp text
 
 # Scene name -> (seconds to keep after the scene starts,
 #                {still name: seconds after the scene starts}).
@@ -46,12 +46,13 @@ def serve(directory: pathlib.Path) -> None:
     threading.Thread(target=server.serve_forever, daemon=True).start()
 
 
-async def record(browser, scene: str, keep: float, tmp: pathlib.Path):
+async def record(browser, scene, keep, stills, tmp, out):
+    # The video is recorded in CSS pixels, so it must match the viewport.
     context = await browser.new_context(
         viewport={"width": WIDTH, "height": HEIGHT},
         device_scale_factor=SCALE,
         record_video_dir=str(tmp),
-        record_video_size={"width": WIDTH * SCALE, "height": HEIGHT * SCALE},
+        record_video_size={"width": WIDTH, "height": HEIGHT},
     )
     page = await context.new_page()
     opened = time.monotonic()
@@ -64,7 +65,15 @@ async def record(browser, scene: str, keep: float, tmp: pathlib.Path):
     page.on("console", on_console)
     await page.goto(f"http://127.0.0.1:{PORT}/?scene={scene}")
     start = await asyncio.wait_for(started, timeout=60)
-    await page.wait_for_timeout(int(keep * 1000) + 500)
+    scene_t0 = opened + start
+    for name, at in sorted(stills.items(), key=lambda kv: kv[1]):
+        delay = scene_t0 + at - time.monotonic()
+        if delay > 0:
+            await page.wait_for_timeout(int(delay * 1000))
+        await page.screenshot(path=str(out / f"{name}.png"))
+    rest = scene_t0 + keep + 0.5 - time.monotonic()
+    if rest > 0:
+        await page.wait_for_timeout(int(rest * 1000))
     await context.close()
     video = pathlib.Path(await page.video.path())
     return video, start
@@ -83,14 +92,6 @@ def to_gif(video: pathlib.Path, start: float, keep: float, out: pathlib.Path):
     )
 
 
-def to_still(video: pathlib.Path, at: float, out: pathlib.Path):
-    subprocess.run(
-        ["ffmpeg", "-y", "-loglevel", "error", "-ss", f"{at:.2f}",
-         "-i", str(video), "-frames:v", "1", str(out)],
-        check=True,
-    )
-
-
 async def main() -> None:
     web, out = pathlib.Path(sys.argv[1]).resolve(), pathlib.Path(sys.argv[2])
     out.mkdir(parents=True, exist_ok=True)
@@ -99,12 +100,10 @@ async def main() -> None:
     async with async_playwright() as p:
         browser = await p.chromium.launch(args=["--use-gl=angle", "--use-angle=swiftshader"])
         for scene, (keep, stills) in SCENES.items():
-            video, start = await record(browser, scene, keep, tmp)
-            # Keep half a second before the scene starts.
-            begin = max(0.0, start - 0.5)
-            to_gif(video, begin, keep + 0.5, out / f"{scene}.gif")
-            for name, at in stills.items():
-                to_still(video, start + at, out / f"{name}.png")
+            video, start = await record(browser, scene, keep, stills, tmp, out)
+            # The scene starts 1.5 s after the first frame, so starting the
+            # GIF a little after the start line skips the page load.
+            to_gif(video, start + 0.2, keep - 0.2, out / f"{scene}.gif")
             print(f"{scene}: started at {start:.2f}s -> {scene}.gif")
         await browser.close()
     shutil.rmtree(tmp, ignore_errors=True)

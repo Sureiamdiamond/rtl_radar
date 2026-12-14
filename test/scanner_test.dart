@@ -202,7 +202,10 @@ void main() {
   testWidgets('issues point to the source line', (WidgetTester tester) async {
     final List<RtlIssue> issues = await scanRtl(
       tester,
-      const Padding(padding: EdgeInsets.only(left: 24), child: SizedBox()),
+      const Padding(
+        padding: EdgeInsets.only(left: 24),
+        child: SizedBox(width: 40, height: 40),
+      ),
     );
     if (!RtlScanner.creationTracked) {
       markTestSkipped('widget creation tracking is off in this run');
@@ -212,6 +215,7 @@ void main() {
     expect(location.file, endsWith('scanner_test.dart'));
     expect(location.short, startsWith('test/scanner_test.dart:'));
     expect(issues.single.rect, isNotNull);
+    expect(issues.single.rect!.height, 40);
   });
 
   testWidgets('custom rules', (WidgetTester tester) async {

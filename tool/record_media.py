@@ -32,9 +32,9 @@ SCENES = {
     "overview": (7.0, {"overview": 5.8}),
     "details": (10.5, {"details": 4.3}),
     "list": (8.0, {"list": 4.6}),
-    "flip": (7.5, {"flipped": 4.6}),
+    "flip": (10.5, {"flipped": 4.6}),
     "fix": (8.0, {"fixed": 5.0}),
-    "tour": (32.0, {}),
+    "tour": (37.0, {}),
 }
 
 

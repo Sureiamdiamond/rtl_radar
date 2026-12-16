@@ -59,31 +59,29 @@ class ShopPage extends StatelessWidget {
       appBar: AppBar(title: const Text('فروشگاه من')),
       body: ValueListenableBuilder<bool>(
         valueListenable: showFixed,
-        builder:
-            (BuildContext context, bool fixed, _) => ListView(
-              padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 120),
-              children: <Widget>[
-                SegmentedButton<bool>(
-                  segments: const <ButtonSegment<bool>>[
-                    ButtonSegment<bool>(
-                      value: false,
-                      label: Text('نسخه با باگ'),
-                      icon: Icon(Icons.bug_report_outlined),
-                    ),
-                    ButtonSegment<bool>(
-                      value: true,
-                      label: Text('نسخه درست'),
-                      icon: Icon(Icons.check_circle_outline),
-                    ),
-                  ],
-                  selected: <bool>{fixed},
-                  onSelectionChanged:
-                      (Set<bool> s) => showFixed.value = s.first,
+        builder: (BuildContext context, bool fixed, _) => ListView(
+          padding: const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 120),
+          children: <Widget>[
+            SegmentedButton<bool>(
+              segments: const <ButtonSegment<bool>>[
+                ButtonSegment<bool>(
+                  value: false,
+                  label: Text('نسخه با باگ'),
+                  icon: Icon(Icons.bug_report_outlined),
                 ),
-                const SizedBox(height: 16),
-                if (fixed) const _FixedShop() else const _BuggyShop(),
+                ButtonSegment<bool>(
+                  value: true,
+                  label: Text('نسخه درست'),
+                  icon: Icon(Icons.check_circle_outline),
+                ),
               ],
+              selected: <bool>{fixed},
+              onSelectionChanged: (Set<bool> s) => showFixed.value = s.first,
             ),
+            const SizedBox(height: 16),
+            if (fixed) const _FixedShop() else const _BuggyShop(),
+          ],
+        ),
       ),
     );
   }
@@ -132,6 +130,16 @@ class _BuggyShop extends StatelessWidget {
         const SizedBox(height: 8),
         // BUG: TextAlign.left ignores the text direction.
         const Text('آخرین خرید: دیروز', textAlign: TextAlign.left),
+        // BUG: a fixed 12 px nudge moves the text to the wrong side in RTL.
+        Transform.translate(
+          offset: const Offset(12, 0),
+          child: const Text('تخفیف ویژه برای شما'),
+        ),
+        // BUG: a Directionality written in app code forces LTR here.
+        const Directionality(
+          textDirection: TextDirection.ltr,
+          child: Text('Order #2291'),
+        ),
         const Card(
           child: Column(
             children: <Widget>[
@@ -205,6 +213,22 @@ class _FixedShop extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         const Text('آخرین خرید: دیروز', textAlign: TextAlign.start),
+        const Padding(
+          padding: EdgeInsetsDirectional.only(start: 12),
+          child: Text('تخفیف ویژه برای شما'),
+        ),
+        SizedBox(
+          height: 44,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            children: const <Widget>[
+              Chip(label: Text('همه')),
+              Chip(label: Text('ارزان')),
+              Chip(label: Text('جدید')),
+            ],
+          ),
+        ),
+        const Text('Order #2291', textDirection: TextDirection.ltr),
         Card(
           child: Column(
             children: <Widget>[

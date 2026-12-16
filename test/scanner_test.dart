@@ -12,7 +12,12 @@ Future<List<RtlIssue>> scanRtl(WidgetTester tester, Widget child) async {
       ),
     ),
   );
-  return RtlScanner().scanApp();
+  // The Directionality that this helper wraps around the child is itself an
+  // info issue (hardcoded-directionality), so it is left out of the results.
+  return RtlScanner()
+      .scanApp()
+      .where((RtlIssue i) => i.ruleId != 'hardcoded-directionality')
+      .toList();
 }
 
 List<String> ids(List<RtlIssue> issues) =>
@@ -225,8 +230,9 @@ void main() {
         child: Text('TODO'),
       ),
     );
-    final List<RtlIssue> issues =
-        RtlScanner(rules: const <RtlRule>[_NoTodo()]).scanApp();
+    final List<RtlIssue> issues = RtlScanner(
+      rules: const <RtlRule>[_NoTodo()],
+    ).scanApp();
     expect(ids(issues), <String>['no-todo']);
   });
 }

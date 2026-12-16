@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 // Kept for compatibility with Flutter versions before material_ui.
@@ -6,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'baseline.dart';
 import 'issue.dart';
 import 'rules.dart';
 import 'scanner.dart';
@@ -21,6 +23,13 @@ Color _colorOf(RtlSeverity s) => switch (s) {
   RtlSeverity.warning => _warningColor,
   RtlSeverity.info => _infoColor,
 };
+
+/// The indices in [issues] that pass [filter] (all of them when it is null),
+/// in order. Numbers in the overlay always refer to the full list.
+List<int> _shownIndices(List<RtlIssue> issues, RtlSeverity? filter) => <int>[
+  for (int i = 0; i < issues.length; i++)
+    if (filter == null || issues[i].severity == filter) i,
+];
 
 /// What "Flip" turns around. See [RtlRadarController.flipScope].
 enum RtlFlipScope {
@@ -55,6 +64,7 @@ class RtlRadarController extends ChangeNotifier {
   bool _listOpen = false;
   bool _flipped = false;
   RtlFlipScope _flipScope = RtlFlipScope.selected;
+  RtlSeverity? _listFilter;
   String? _selected; // RtlIssue.identity
   List<RtlIssue> _issues = const <RtlIssue>[];
 
@@ -105,6 +115,18 @@ class RtlRadarController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The severity the issue list is filtered to, or null for all issues.
+  ///
+  /// The filter changes only the list and the previous/next navigation in
+  /// [selectNext] and [selectPrevious]; the badges on the screen always show
+  /// every issue.
+  RtlSeverity? get listFilter => _listFilter;
+  set listFilter(RtlSeverity? value) {
+    if (value == _listFilter) return;
+    _listFilter = value;
+    notifyListeners();
+  }
+
   /// The index in [issues] of the issue whose details are shown, or -1.
   int get selectedIndex => _selected == null
       ? -1
@@ -133,14 +155,23 @@ class RtlRadarController extends ChangeNotifier {
   void selectPrevious() => _step(-1);
 
   void _step(int delta) {
-    if (_issues.isEmpty) return;
-    final int current = selectedIndex;
-    final int n = _issues.length;
-    select(current < 0 ? 0 : ((current + delta) % n + n) % n);
+    // Walks only the issues the list shows (all of them without a filter).
+    final List<int> shown = _shownIndices(_issues, _listFilter);
+    if (shown.isEmpty) return;
+    final int current = shown.indexOf(selectedIndex);
+    final int n = shown.length;
+    select(current < 0 ? shown.first : shown[((current + delta) % n + n) % n]);
   }
 
   /// Prints the full report of [issues] to the console.
   void printReport() => debugPrint(formatRtlReport(_issues));
+
+  /// The issues on screen as a JSON document. See [formatRtlReportJson].
+  String exportJson() => formatRtlReportJson(_issues);
+
+  /// The issues on screen as a Markdown report, for example for a pull
+  /// request comment. See [formatRtlReportMarkdown].
+  String exportMarkdown() => formatRtlReportMarkdown(_issues);
 
   void _updateIssues(List<RtlIssue> issues) {
     _issues = issues;
@@ -178,6 +209,7 @@ class RtlRadar extends StatefulWidget {
     this.showInfo = false,
     this.scanInterval = const Duration(milliseconds: 700),
     this.controller,
+    this.animate = true,
   });
 
   /// Returns a builder for `MaterialApp.builder` / `CupertinoApp.builder`.
@@ -188,6 +220,9 @@ class RtlRadar extends StatefulWidget {
     bool initiallyActive = false,
     bool showInfo = false,
     RtlRadarController? controller,
+
+    /// Whether the selected issue pulses. See [RtlRadar.animate].
+    bool animate = true,
   }) {
     return (BuildContext context, Widget? child) => RtlRadar(
       enabled: enabled,
@@ -196,6 +231,7 @@ class RtlRadar extends StatefulWidget {
       initiallyActive: initiallyActive,
       showInfo: showInfo,
       controller: controller,
+      animate: animate,
       child: child ?? const SizedBox.shrink(),
     );
   }
@@ -225,13 +261,30 @@ class RtlRadar extends StatefulWidget {
   /// list, flip the direction) and exposes the issues it found. Optional.
   final RtlRadarController? controller;
 
+  /// Whether the selected issue pulses on the screen. The pulse runs only
+  /// while an issue is selected, and it is off when the platform asks for
+  /// reduced motion. Pass false to keep the overlay still, for example in
+  /// tests that call `pumpAndSettle`. Defaults to true.
+  final bool animate;
+
   @override
   State<RtlRadar> createState() => _RtlRadarState();
 }
 
-class _RtlRadarState extends State<RtlRadar> {
+/// Turns the 0..1 value of the pulse into a smooth 0..1 glow.
+double _breath(double t) => (1 - math.cos(2 * math.pi * t)) / 2;
+
+class _RtlRadarState extends State<RtlRadar>
+    with SingleTickerProviderStateMixin {
   final GlobalKey _contentKey = GlobalKey(debugLabel: 'rtl_radar content');
   final GlobalKey _stackKey = GlobalKey(debugLabel: 'rtl_radar stack');
+
+  /// Drives the soft pulse of the selected issue, one cycle per 1.4 s.
+  late final AnimationController _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1400),
+  );
+  bool _reduceMotion = false;
 
   late RtlScanner _scanner;
   RtlRadarController? _ownController;
@@ -262,6 +315,13 @@ class _RtlRadarState extends State<RtlRadar> {
       RtlScanner(rules: widget.rules, ignorePaths: widget.ignorePaths);
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduceMotion = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    _syncPulseSoon();
+  }
+
+  @override
   void didUpdateWidget(RtlRadar old) {
     super.didUpdateWidget(old);
     final RtlRadarController oldController =
@@ -279,6 +339,7 @@ class _RtlRadarState extends State<RtlRadar> {
       _timer?.cancel();
       _timer = null;
     }
+    if (old.animate != widget.animate) _syncPulseSoon();
     _syncTimer();
   }
 
@@ -291,6 +352,7 @@ class _RtlRadarState extends State<RtlRadar> {
   @override
   void dispose() {
     _timer?.cancel();
+    _pulse.dispose();
     _c.removeListener(_onController);
     _ownController?.dispose();
     super.dispose();
@@ -304,7 +366,33 @@ class _RtlRadarState extends State<RtlRadar> {
       _scanSoon();
     }
     _syncTimer();
+    _syncPulse();
     setState(() {});
+  }
+
+  /// Runs the pulse exactly while an issue is selected, the radar is on and
+  /// motion is allowed. Otherwise the pulse stops and rests at zero.
+  void _syncPulse() {
+    final bool want =
+        widget.enabled &&
+        widget.animate &&
+        !_reduceMotion &&
+        _c.isActive &&
+        _c.selectedIndex >= 0;
+    if (want) {
+      if (!_pulse.isAnimating) _pulse.repeat();
+    } else if (_pulse.isAnimating || _pulse.value != 0) {
+      _pulse
+        ..stop()
+        ..value = 0;
+    }
+  }
+
+  /// [_syncPulse] after this frame, for changes that happen while building.
+  void _syncPulseSoon() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _syncPulse();
+    });
   }
 
   /// Runs the scan timer exactly while the radar is enabled and active.
@@ -361,6 +449,8 @@ class _RtlRadarState extends State<RtlRadar> {
     Widget content = KeyedSubtree(key: _contentKey, child: widget.child);
     if (appFlipped) {
       content = Directionality(
+        // Radar-owned: keyed so the hardcoded-directionality rule skips it.
+        key: const ValueKey<String>('rtl_radar_app_direction'),
         textDirection: ambient == TextDirection.rtl
             ? TextDirection.ltr
             : TextDirection.rtl,
@@ -373,11 +463,25 @@ class _RtlRadarState extends State<RtlRadar> {
     final List<Widget> chrome = <Widget>[];
     if (c.isActive) {
       final int selected = c.selectedIndex;
+      // The details count only the issues that the list shows.
+      final List<int> shown = _shownIndices(issues, c.listFilter);
+      final int shownPosition = shown.indexOf(selected);
       chrome
         ..add(
           Positioned.fill(
             child: IgnorePointer(
-              child: CustomPaint(painter: _IssuePainter(issues, selected)),
+              // Rebuilt on every pulse tick, which is cheap: only the painter
+              // is rebuilt, not the app.
+              child: AnimatedBuilder(
+                animation: _pulse,
+                builder: (BuildContext context, Widget? child) => CustomPaint(
+                  painter: _IssuePainter(
+                    issues,
+                    selected,
+                    _breath(_pulse.value),
+                  ),
+                ),
+              ),
             ),
           ),
         )
@@ -435,8 +539,8 @@ class _RtlRadarState extends State<RtlRadar> {
             bottom: 8 + safe.bottom + _Toolbar.height + 8,
             child: _DetailCard(
               issue: issues[selected],
-              index: selected,
-              total: issues.length,
+              index: shownPosition < 0 ? selected : shownPosition,
+              total: shownPosition < 0 ? issues.length : shown.length,
               onPrevious: c.selectPrevious,
               onNext: c.selectNext,
               onClose: () => c.select(null),
@@ -451,7 +555,13 @@ class _RtlRadarState extends State<RtlRadar> {
             right: 8,
             top: 8 + safe.top,
             bottom: 8 + safe.bottom + _Toolbar.height + 8,
-            child: _IssueList(issues: issues, onSelect: c.select),
+            child: _IssueList(
+              issues: issues,
+              filter: c.listFilter,
+              showInfo: widget.showInfo,
+              onFilter: (RtlSeverity? f) => c.listFilter = f,
+              onSelect: c.select,
+            ),
           ),
         );
       }
@@ -515,6 +625,7 @@ class _RtlRadarState extends State<RtlRadar> {
     final IconTheme? icons = element.findAncestorWidgetOfExactType<IconTheme>();
 
     Widget child = Directionality(
+      key: const ValueKey<String>('rtl_radar_flip_preview_direction'),
       textDirection: appDirection == TextDirection.rtl
           ? TextDirection.ltr
           : TextDirection.rtl,
@@ -571,34 +682,66 @@ class _RtlRadarState extends State<RtlRadar> {
           top: (rect.top - size / 2).clamp(0.0, double.infinity),
           child: GestureDetector(
             onTap: () => _c.select(i),
-            child: Container(
-              width: size,
-              height: size,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: _colorOf(issues[i].severity),
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: Colors.white,
-                  width: i == selected ? 2.5 : 1.2,
-                ),
-              ),
-              child: Text(
-                '${i + 1}',
-                style: const TextStyle(
-                  fontSize: 9,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
-              ),
-            ),
+            // Only the selected badge pulses; the others are static.
+            child: i == selected
+                ? AnimatedBuilder(
+                    animation: _pulse,
+                    builder: (BuildContext context, Widget? child) => _badgeBox(
+                      issues[i],
+                      i,
+                      selected: true,
+                      glow: _breath(_pulse.value),
+                    ),
+                  )
+                : _badgeBox(issues[i], i, selected: false, glow: 0),
           ),
         ),
       );
     }
     return badges;
   }
+
+  /// One numbered badge. A selected badge gets a glow of strength [glow]
+  /// (0 to 1); the others are drawn without one.
+  Widget _badgeBox(
+    RtlIssue issue,
+    int index, {
+    required bool selected,
+    required double glow,
+  }) {
+    final Color color = _colorOf(issue.severity);
+    return Container(
+      width: _badgeSize,
+      height: _badgeSize,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: color,
+        shape: BoxShape.circle,
+        border: Border.all(color: Colors.white, width: selected ? 2.5 : 1.2),
+        boxShadow: selected
+            ? <BoxShadow>[
+                BoxShadow(
+                  color: color.withValues(alpha: 0.3 + 0.4 * glow),
+                  blurRadius: 4 + 8 * glow,
+                  spreadRadius: 1 + 3 * glow,
+                ),
+              ]
+            : null,
+      ),
+      child: Text(
+        '${index + 1}',
+        style: const TextStyle(
+          fontSize: 9,
+          fontWeight: FontWeight.bold,
+          color: Colors.white,
+        ),
+      ),
+    );
+  }
 }
+
+/// Side length of a numbered badge on the screen, in logical pixels.
+const double _badgeSize = 18;
 
 /// Wraps a piece of radar UI so it renders the same everywhere: LTR, with a
 /// plain text style, even above `MaterialApp`.
@@ -612,10 +755,12 @@ class _Chrome extends StatelessWidget {
     // A Positioned must stay a direct child of the Stack, so wrap its child.
     final Widget w = child;
     Widget wrap(Widget inner) => Directionality(
+      // Radar-owned: keyed so the hardcoded-directionality rule skips it.
+      key: const ValueKey<String>('rtl_radar_chrome'),
       textDirection: TextDirection.ltr,
       child: DefaultTextStyle(
         style: const TextStyle(
-          fontSize: 12,
+          fontSize: 13,
           color: Colors.white,
           decoration: TextDecoration.none,
           fontWeight: FontWeight.normal,
@@ -643,10 +788,13 @@ class _Chrome extends StatelessWidget {
 }
 
 class _IssuePainter extends CustomPainter {
-  _IssuePainter(this.issues, this.selected);
+  /// Paints the outlines. [glow] (0 to 1) is the breathing strength of the
+  /// selected outline; the overlay passes a new value on every pulse tick.
+  const _IssuePainter(this.issues, this.selected, this.glow);
 
   final List<RtlIssue> issues;
   final int selected;
+  final double glow;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -655,10 +803,23 @@ class _IssuePainter extends CustomPainter {
       if (rect == null) continue;
       final Color color = _colorOf(issues[i].severity);
       final bool isSelected = i == selected;
+      if (isSelected) {
+        // A soft halo around the selected outline that breathes with [glow].
+        canvas.drawRect(
+          rect.inflate(2 + 3 * glow),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2
+            ..color = color.withValues(alpha: 0.15 + 0.35 * glow),
+        );
+      }
       canvas
         ..drawRect(
           rect,
-          Paint()..color = color.withValues(alpha: isSelected ? 0.28 : 0.10),
+          Paint()
+            ..color = color.withValues(
+              alpha: isSelected ? 0.22 + 0.08 * glow : 0.10,
+            ),
         )
         ..drawRect(
           rect.deflate(0.75),
@@ -672,7 +833,7 @@ class _IssuePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_IssuePainter old) =>
-      old.issues != issues || old.selected != selected;
+      old.issues != issues || old.selected != selected || old.glow != glow;
 }
 
 class _Pill extends StatelessWidget {
@@ -839,7 +1000,7 @@ class _Segment extends StatelessWidget {
         child: Text(
           label,
           style: TextStyle(
-            fontSize: 11,
+            fontSize: 13,
             fontWeight: selected ? FontWeight.bold : FontWeight.normal,
           ),
         ),
@@ -862,7 +1023,7 @@ class _Hint extends StatelessWidget {
         color: _panelColor,
         borderRadius: BorderRadius.circular(20),
       ),
-      child: Text(text, style: const TextStyle(fontSize: 12)),
+      child: Text(text, style: const TextStyle(fontSize: 13)),
     );
   }
 }
@@ -885,7 +1046,7 @@ class _Count extends StatelessWidget {
       ),
       child: Text(
         '$count',
-        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11),
+        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
       ),
     );
   }
@@ -922,7 +1083,7 @@ class _ToolButton extends StatelessWidget {
             Icon(icon, size: 16),
             if (label.isNotEmpty) ...<Widget>[
               const SizedBox(width: 4),
-              Text(label, style: const TextStyle(fontSize: 11)),
+              Text(label, style: const TextStyle(fontSize: 13)),
             ],
           ],
         ),
@@ -973,7 +1134,7 @@ class _DetailCard extends StatelessWidget {
                 child: Text(
                   issue.severity.name.toUpperCase(),
                   style: const TextStyle(
-                    fontSize: 10,
+                    fontSize: 12,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -983,7 +1144,10 @@ class _DetailCard extends StatelessWidget {
                 child: Text(
                   '${issue.ruleId} · ${issue.widgetType}',
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w600),
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
               Text(
@@ -1000,7 +1164,12 @@ class _DetailCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 4),
-          Text(issue.message, maxLines: 1, overflow: TextOverflow.ellipsis),
+          Text(
+            issue.message,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 13),
+          ),
           if (issue.suggestion != null) ...<Widget>[
             const SizedBox(height: 6),
             _CopyBox(text: issue.suggestion!, monospace: true),
@@ -1048,7 +1217,7 @@ class _CopyBox extends StatelessWidget {
                 text,
                 style: TextStyle(
                   fontFamily: monospace ? 'monospace' : null,
-                  fontSize: 11.5,
+                  fontSize: 13.5,
                   color: const Color(0xFF9CDCFE),
                 ),
               ),
@@ -1062,88 +1231,210 @@ class _CopyBox extends StatelessWidget {
   }
 }
 
+/// The list of all issues, with filter chips on top. Rows show the same
+/// numbers as the badges on the screen.
 class _IssueList extends StatelessWidget {
-  const _IssueList({required this.issues, required this.onSelect});
+  const _IssueList({
+    required this.issues,
+    required this.filter,
+    required this.showInfo,
+    required this.onFilter,
+    required this.onSelect,
+  });
 
   final List<RtlIssue> issues;
+  final RtlSeverity? filter;
+  final bool showInfo;
+  final ValueChanged<RtlSeverity?> onFilter;
   final ValueChanged<int> onSelect;
+
+  int _count(RtlSeverity s) =>
+      issues.where((RtlIssue i) => i.severity == s).length;
 
   @override
   Widget build(BuildContext context) {
+    final List<int> shown = _shownIndices(issues, filter);
     return Container(
       decoration: BoxDecoration(
         color: _panelColor,
         borderRadius: BorderRadius.circular(14),
       ),
-      child: issues.isEmpty
-          ? const Center(child: Text('Nothing to fix on this screen 🎉'))
-          : ListView.separated(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              itemCount: issues.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 1),
-              itemBuilder: (BuildContext context, int i) {
-                final RtlIssue issue = issues[i];
-                return GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => onSelect(i),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          // Scrolls sideways on a narrow screen instead of overflowing.
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.fromLTRB(8, 8, 8, 2),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                _FilterChip(
+                  label: 'All',
+                  count: issues.length,
+                  selected: filter == null,
+                  onTap: () => onFilter(null),
+                ),
+                _FilterChip(
+                  label: 'Errors',
+                  count: _count(RtlSeverity.error),
+                  color: _errorColor,
+                  selected: filter == RtlSeverity.error,
+                  onTap: () => onFilter(RtlSeverity.error),
+                ),
+                _FilterChip(
+                  label: 'Warnings',
+                  count: _count(RtlSeverity.warning),
+                  color: _warningColor,
+                  selected: filter == RtlSeverity.warning,
+                  onTap: () => onFilter(RtlSeverity.warning),
+                ),
+                if (showInfo)
+                  _FilterChip(
+                    label: 'Info',
+                    count: _count(RtlSeverity.info),
+                    color: _infoColor,
+                    selected: filter == RtlSeverity.info,
+                    onTap: () => onFilter(RtlSeverity.info),
+                  ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: shown.isEmpty
+                ? Center(
+                    child: Text(
+                      issues.isEmpty
+                          ? 'Nothing to fix on this screen 🎉'
+                          : 'No issues with this filter',
                     ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        Container(
-                          width: 20,
-                          height: 20,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: _colorOf(issue.severity),
-                            shape: BoxShape.circle,
+                  )
+                : ListView.separated(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    itemCount: shown.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 1),
+                    itemBuilder: (BuildContext context, int row) {
+                      final int i = shown[row];
+                      final RtlIssue issue = issues[i];
+                      return GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => onSelect(i),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
                           ),
-                          child: Text(
-                            '${i + 1}',
-                            style: const TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
+                          child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: <Widget>[
-                              Text(
-                                '${issue.ruleId} · ${issue.widgetType}',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w600,
+                              Container(
+                                width: 20,
+                                height: 20,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: _colorOf(issue.severity),
+                                  shape: BoxShape.circle,
                                 ),
-                              ),
-                              Text(
-                                issue.message,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(color: Colors.white70),
-                              ),
-                              if (issue.location != null)
-                                Text(
-                                  issue.location!.short,
+                                child: Text(
+                                  '${i + 1}',
                                   style: const TextStyle(
-                                    color: Color(0xFF9CDCFE),
-                                    fontSize: 11,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
                                   ),
                                 ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: <Widget>[
+                                    Text(
+                                      '${issue.ruleId} · ${issue.widgetType}',
+                                      style: const TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    Text(
+                                      issue.message,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        color: Colors.white70,
+                                      ),
+                                    ),
+                                    if (issue.location != null)
+                                      Text(
+                                        issue.location!.short,
+                                        style: const TextStyle(
+                                          color: Color(0xFF9CDCFE),
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
                             ],
                           ),
                         ),
-                      ],
-                    ),
+                      );
+                    },
                   ),
-                );
-              },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// One filter choice above the issue list: a label and how many issues it
+/// stands for.
+class _FilterChip extends StatelessWidget {
+  const _FilterChip({
+    required this.label,
+    required this.count,
+    required this.selected,
+    required this.onTap,
+    this.color,
+  });
+
+  final String label;
+  final int count;
+  final bool selected;
+  final VoidCallback onTap;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        margin: const EdgeInsets.only(right: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: selected ? (color ?? _accent) : const Color(0x1FFFFFFF),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+              ),
             ),
+            const SizedBox(width: 5),
+            Text(
+              '$count',
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

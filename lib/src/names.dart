@@ -34,6 +34,9 @@ String widgetName(Widget widget) {
     Column() => 'Column',
     Flex() => 'Flex',
     Wrap() => 'Wrap',
+    Transform() => 'Transform',
+    FractionalTranslation() => 'FractionalTranslation',
+    Directionality() => 'Directionality',
     _ => null,
   };
   return known ?? widget.runtimeType.toString();

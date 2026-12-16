@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import 'baseline.dart';
 import 'issue.dart';
 import 'names.dart';
 import 'rules.dart';
@@ -56,10 +57,14 @@ class RtlScanner {
       WidgetInspectorService.instance.isWidgetCreationTracked();
 
   /// Scans the whole app.
-  List<RtlIssue> scanApp() {
+  ///
+  /// When [baseline] is given, only the issues it does not already know
+  /// about are returned (see [RtlBaseline.newIssues]).
+  List<RtlIssue> scanApp({RtlBaseline? baseline}) {
     final Element? root = WidgetsBinding.instance.rootElement;
     if (root == null) return const <RtlIssue>[];
-    return scan(root);
+    final List<RtlIssue> issues = scan(root);
+    return baseline == null ? issues : baseline.newIssues(issues);
   }
 
   /// Scans [root] and its descendants.
@@ -125,8 +130,10 @@ class RtlScanner {
     try {
       // ignore: invalid_use_of_visible_for_testing_member
       final InspectorSerializationDelegate delegate =
-      // ignore: invalid_use_of_visible_for_testing_member
-      InspectorSerializationDelegate(service: WidgetInspectorService.instance);
+          // ignore: invalid_use_of_visible_for_testing_member
+          InspectorSerializationDelegate(
+            service: WidgetInspectorService.instance,
+          );
       final Map<String, Object?> props = delegate.additionalNodeProperties(
         widget.toDiagnosticsNode(),
       );
@@ -248,10 +255,12 @@ class RtlScanner {
 String formatRtlReport(List<RtlIssue> issues) {
   if (issues.isEmpty) return 'rtl_radar: no RTL issues found ✓';
   final StringBuffer b = StringBuffer();
-  final int errors =
-      issues.where((RtlIssue i) => i.severity == RtlSeverity.error).length;
-  final int warnings =
-      issues.where((RtlIssue i) => i.severity == RtlSeverity.warning).length;
+  final int errors = issues
+      .where((RtlIssue i) => i.severity == RtlSeverity.error)
+      .length;
+  final int warnings = issues
+      .where((RtlIssue i) => i.severity == RtlSeverity.warning)
+      .length;
   final int infos = issues.length - errors - warnings;
   b.writeln(
     'rtl_radar: ${issues.length} RTL issue(s) — '

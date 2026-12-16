@@ -101,7 +101,27 @@ abstract final class RtlRules {
   /// `textDirection` hard-coded on `Row`, `Column`, `Wrap` or `Stack`.
   static const RtlRule hardcodedDirection = HardcodedDirectionRule();
 
-  /// Every built-in rule.
+  /// A `Transform` or `FractionalTranslation` that moves its child sideways.
+  static const RtlRule transformOffset = TransformOffsetRule();
+
+  /// A `Directionality` widget written in app code.
+  static const RtlRule hardcodedDirectionality = HardcodedDirectionalityRule();
+
+  /// Every built-in rule, in the order they run. The first eight were
+  /// available before 0.2.0 and keep their order.
+  ///
+  /// | Rule id | Severity | What it finds |
+  /// |---|---|---|
+  /// | `directional-insets` | error | `EdgeInsets` with different left and right |
+  /// | `directional-alignment` | error | `Alignment` that is not centered horizontally |
+  /// | `directional-borders` | error | `BorderRadius` or `Border` that differ left and right |
+  /// | `directional-positioned` | error | `Positioned` with `left` or `right` |
+  /// | `text-align` | warning | `TextAlign.left` or `TextAlign.right` |
+  /// | `mirrored-icons` | warning | arrow icons that do not mirror |
+  /// | `bidi-text` | warning | mixed-direction text shown in the wrong order |
+  /// | `hardcoded-direction` | info | `textDirection` on `Row`, `Column`, `Wrap` or `Stack` |
+  /// | `transform-offset` | warning | `Transform` or `FractionalTranslation` moving sideways |
+  /// | `hardcoded-directionality` | info | `Directionality` written in app code |
   static const List<RtlRule> all = <RtlRule>[
     directionalInsets,
     directionalAlignment,
@@ -111,6 +131,8 @@ abstract final class RtlRules {
     mirroredIcons,
     bidiText,
     hardcodedDirection,
+    transformOffset,
+    hardcodedDirectionality,
   ];
 }
 
@@ -238,10 +260,9 @@ class DirectionalAlignmentRule extends RtlRule {
     if (value is Alignment && value.x != 0) {
       final double x = context.isRtl ? -value.x : value.x;
       final String key = '${_n(x)},${_n(value.y)}';
-      final String suggestion =
-          _names.containsKey(key)
-              ? 'AlignmentDirectional.${_names[key]}'
-              : 'AlignmentDirectional(${_n(x)}, ${_n(value.y)})';
+      final String suggestion = _names.containsKey(key)
+          ? 'AlignmentDirectional.${_names[key]}'
+          : 'AlignmentDirectional(${_n(x)}, ${_n(value.y)})';
       context.report(
         RtlSeverity.error,
         '${widgetName(w)}.alignment uses $value, which stays on the same '
@@ -616,4 +637,96 @@ class HardcodedDirectionRule extends RtlRule {
           'RtlIgnore if this is intentional.',
     );
   }
+}
+
+// ---------------------------------------------------------------------------
+// Transform offset
+// ---------------------------------------------------------------------------
+
+/// Flags `Transform` and `FractionalTranslation` that move their child
+/// sideways. A positive x offset keeps pointing the same physical way when
+/// the layout flips, so the widget lands on the wrong side in one of the two
+/// directions. Rotation and scale without an x offset are not reported.
+class TransformOffsetRule extends RtlRule {
+  /// Creates the rule.
+  const TransformOffsetRule();
+
+  @override
+  bool get checksGeometry => true;
+
+  @override
+  String get id => 'transform-offset';
+
+  @override
+  void check(RtlRuleContext context) {
+    final Widget w = context.widget;
+    if (w is Transform) {
+      // Matrix4 keeps the x and y translation in entries 12 and 13.
+      final double dx = w.transform.storage[12];
+      if (dx == 0) return;
+      context.report(
+        RtlSeverity.warning,
+        '${widgetName(w)} moves its child ${_n(dx)} px sideways. The offset '
+        'keeps its physical direction when the layout flips.',
+        suggestion:
+            'Transform.translate(offset: '
+            '${_flipped(dx, w.transform.storage[13])}, child: ...)',
+      );
+    } else if (w is FractionalTranslation) {
+      final double dx = w.translation.dx;
+      if (dx == 0) return;
+      context.report(
+        RtlSeverity.warning,
+        '${widgetName(w)} moves its child by ${_n(dx)} of its width sideways. '
+        'The offset keeps its physical direction when the layout flips.',
+        suggestion:
+            'FractionalTranslation(translation: '
+            '${_flipped(dx, w.translation.dy)}, child: ...)',
+      );
+    }
+  }
+
+  /// An `Offset` that negates [dx] when the ambient direction is RTL.
+  static String _flipped(double dx, double dy) =>
+      'Offset(${_n(dx)} * (Directionality.of(context) == TextDirection.rtl '
+      '? -1 : 1), ${_n(dy)})';
+}
+
+// ---------------------------------------------------------------------------
+// Hard-coded Directionality
+// ---------------------------------------------------------------------------
+
+/// Flags `Directionality` widgets written in app code. They force one
+/// direction on everything inside them, whatever the app language is.
+/// Reported as info, because a deliberate direction (a code sample, a phone
+/// number) is often intended. The radar's own `Directionality` widgets are
+/// never reported.
+class HardcodedDirectionalityRule extends RtlRule {
+  /// Creates the rule.
+  const HardcodedDirectionalityRule();
+
+  @override
+  String get id => 'hardcoded-directionality';
+
+  @override
+  void check(RtlRuleContext context) {
+    final Widget w = context.widget;
+    if (w is! Directionality || _isRadarOwned(w)) return;
+    context.report(
+      RtlSeverity.info,
+      'Directionality forces ${w.textDirection} on everything inside it, '
+      'whatever the app language is.',
+      suggestion:
+          'Remove this Directionality to inherit the app direction, or wrap '
+          'the part that must stay ${w.textDirection.name} in RtlIgnore if '
+          'this is intentional.',
+    );
+  }
+}
+
+/// True for widgets that RTL Radar builds for its own overlay. They are
+/// tagged with keys that start with `rtl_radar`.
+bool _isRadarOwned(Widget w) {
+  final Key? key = w.key;
+  return key is ValueKey<String> && key.value.startsWith('rtl_radar');
 }

@@ -2,6 +2,7 @@
 /// exact file and line to fix.
 library;
 
+export 'src/baseline.dart';
 export 'src/bidi.dart' show BidiAnalyzer, BidiFix, BidiIssue, BidiIssueKind;
 export 'src/issue.dart';
 export 'src/radar.dart';

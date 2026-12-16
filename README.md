@@ -15,6 +15,51 @@
   <a href="https://github.com/Sureiamdiamond/rtl_radar/blob/main/README.fa.md">راهنمای فارسی</a>
 </p>
 
+## Before / After
+
+```dart
+// Before: the space stays on the left when the layout flips
+Padding(padding: EdgeInsets.only(left: 24), child: label)
+Positioned(right: 12, top: 0, child: badge)
+
+// After: the space follows the reading direction
+Padding(padding: EdgeInsetsDirectional.only(start: 24), child: label)
+PositionedDirectional(end: 12, top: 0, child: badge)
+```
+
+The radar finds the calls in the Before lines on your live screen and points to the After version as the fix.
+
+## Quick start
+
+1. Add the package:
+
+   ```sh
+   flutter pub add rtl_radar
+   ```
+
+2. Pass `RtlRadar.builder()` to your app:
+
+   ```dart
+   import 'package:flutter/material.dart';
+   import 'package:rtl_radar/rtl_radar.dart';
+
+   void main() => runApp(const MyApp());
+
+   class MyApp extends StatelessWidget {
+     const MyApp({super.key});
+
+     @override
+     Widget build(BuildContext context) {
+       return MaterialApp(
+         builder: RtlRadar.builder(),
+         home: const HomePage(), // your screen
+       );
+     }
+   }
+   ```
+
+3. Run the app and tap the **RTL Radar** pill in the bottom-left corner to switch the overlay on. Tap a numbered badge to see the problem and its fix.
+
 ## Why
 
 - **RTL bugs are invisible until someone flips the language.** A layout that looks perfect in English can be broken in Persian or Arabic, and nobody notices until a user reports it.
@@ -25,13 +70,15 @@
 
 ## Features
 
-- Highlights each problem on the screen with a numbered badge and an outline.
+- Highlights each problem on the screen with a numbered badge and an outline. The selected issue has a pulsing glow.
 - Shows the source `file:line:column` of the widget, using Flutter's widget creation tracking. Only widgets from your own code are reported.
 - Gives a copyable fix for each issue, such as `EdgeInsetsDirectional.only(start: 24)`.
 - Flip button that switches the text direction, so you can check both directions. It flips only the selected issue's widget (the default) or the whole app.
-- List view of all issues, with previous and next navigation.
+- List view of all issues, with filter chips (All, Errors, Warnings, Info) and previous and next navigation.
+- Baseline for large apps: fail CI only on issues that are new (`RtlBaseline`).
+- Report export as JSON or Markdown (`formatRtlReportJson`, `formatRtlReportMarkdown`, and `exportJson()` or `exportMarkdown()` on the controller).
 - `printReport()` on the controller prints the full report to the console.
-- Eight built-in rules, plus your own custom rules.
+- Ten built-in rules, plus your own custom rules.
 - Skip a subtree with `RtlIgnore`, or skip files by path with `ignorePaths`.
 - No dependencies beyond the Flutter SDK.
 - Disabled in release builds by default.
@@ -52,32 +99,7 @@ Open the [live demo](https://sureiamdiamond.github.io/rtl_radar/): a Persian sho
 | :---: | :---: |
 | <img src="https://raw.githubusercontent.com/Sureiamdiamond/rtl_radar/main/doc/media/flip.gif" width="200" alt="4. Flip the direction"> | <img src="https://raw.githubusercontent.com/Sureiamdiamond/rtl_radar/main/doc/media/fix.gif" width="200" alt="5. Fix it, count drops to 0"> |
 
-## Install
-
-```sh
-flutter pub add rtl_radar
-```
-
-## Quick start
-
-```dart
-import 'package:flutter/material.dart';
-import 'package:rtl_radar/rtl_radar.dart';
-
-void main() => runApp(const MyApp());
-
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      builder: RtlRadar.builder(),
-      home: const HomePage(), // your screen
-    );
-  }
-}
-```
+## Options
 
 The overlay starts switched off. Tap the **RTL Radar** pill in the bottom-left corner to turn it on. Pass `initiallyActive: true` to start it on.
 
@@ -94,9 +116,11 @@ MaterialApp(
 )
 ```
 
-`RtlRadar.builder()` accepts `enabled`, `rules`, `ignorePaths`, `initiallyActive` and `showInfo`. The `RtlRadar` constructor also accepts `scanInterval`.
+`RtlRadar.builder()` accepts `enabled`, `rules`, `ignorePaths`, `initiallyActive`, `showInfo`, `controller` and `animate`. The `RtlRadar` constructor also accepts `scanInterval`.
 
 ## Rules
+
+The ten built-in rules:
 
 | Rule id | Severity | Bad code | Fix |
 | --- | --- | --- | --- |
@@ -108,10 +132,14 @@ MaterialApp(
 | `mirrored-icons` | warning | `Icon(Icons.keyboard_arrow_right)` | `Icon(Icons.chevron_right)` |
 | `bidi-text` | warning | `Text('+98 912 123 4567')` | `Text(BidiFix.ltr('+98 912 123 4567'))` |
 | `hardcoded-direction` | info | `Row(textDirection: TextDirection.ltr, ...)` | Remove `textDirection`, or wrap the widget in `RtlIgnore` if it is intentional |
+| `transform-offset` | warning | `Transform.translate(offset: Offset(12, 0), ...)` | `Transform.translate(offset: Offset(12 * (Directionality.of(context) == TextDirection.rtl ? -1 : 1), 0), ...)`, which negates `dx` in RTL |
+| `hardcoded-directionality` | info | `Directionality(textDirection: TextDirection.ltr, ...)` | Remove it to inherit the app direction, or wrap it in `RtlIgnore` if it is intentional |
 
 Notes:
 
 - `directional-positioned` skips `Positioned` widgets where `left` and `right` are equal, such as `Positioned.fill`.
+- `hardcoded-direction` checks `textDirection` on `Row`, `Column`, `Wrap` and `Stack`. `hardcoded-directionality` checks `Directionality` widgets.
+- `transform-offset` also checks `FractionalTranslation`.
 - `info` issues are hidden unless you pass `showInfo: true`.
 
 ## Bidi text
@@ -197,6 +225,54 @@ testWidgets('home screen has no RTL issues', (tester) async {
 
 `formatRtlReport` returns the same readable text that `RtlRadarController.printReport()` prints.
 
+## Use it in CI
+
+A large app may have issues that cannot all be fixed at once. A baseline records the issues you accept for now, so the test fails only on new ones.
+
+Create the baseline once from the current issues and commit the file:
+
+```dart
+import 'dart:io';
+
+testWidgets('write RTL baseline', (tester) async {
+  await tester.pumpWidget(const MyApp());
+  File('rtl_baseline.json').writeAsStringSync(
+    RtlBaseline.fromIssues(RtlScanner().scanApp()).toJson(),
+  );
+});
+```
+
+Then check the app against it. The scan returns only the issues the baseline does not know, so the expectation is still empty:
+
+```dart
+testWidgets('no new RTL issues', (tester) async {
+  await tester.pumpWidget(const MyApp());
+  final baseline = RtlBaseline.fromJson(
+    File('rtl_baseline.json').readAsStringSync(),
+  );
+  final issues = RtlScanner().scanApp(baseline: baseline);
+  expect(issues, isEmpty, reason: formatRtlReport(issues));
+});
+```
+
+A baseline key is the rule id, the file and the message. Line and column numbers are not part of it, so editing code around a known issue does not invalidate it. Identical issues are counted: if the baseline knows two copies, a third one is reported as new. The message is part of the key, so an issue whose message changes, for example a number inside it, is reported as new.
+
+For CI artifacts or a pull request comment, format the report as JSON or Markdown:
+
+```dart
+final issues = RtlScanner().scanApp();
+File('rtl_report.json').writeAsStringSync(formatRtlReportJson(issues));
+File('rtl_report.md').writeAsStringSync(formatRtlReportMarkdown(issues));
+```
+
+The controller has the same exports for the issues on screen. `listFilter` limits the issue list to one severity; the badges on the screen still show every issue:
+
+```dart
+radar.exportJson();     // the issues on screen as JSON
+radar.exportMarkdown(); // the same issues as a Markdown report
+radar.listFilter = RtlSeverity.error; // list only errors
+```
+
 ## Ignoring things
 
 - **`RtlIgnore`** skips its whole subtree. Use it for widgets that are direction-specific on purpose, such as a phone-number field:
@@ -213,7 +289,7 @@ testWidgets('home screen has no RTL issues', (tester) async {
   RtlRadar.builder(ignorePaths: ['/generated/'])
   ```
 
-- **`showInfo: true`** also shows `info` issues, such as hard-coded `textDirection` values.
+- **`showInfo: true`** also shows `info` issues, such as hard-coded `textDirection` values and `Directionality` widgets.
 
 ## Custom rules
 
@@ -250,6 +326,10 @@ RtlRadar.builder(rules: [...RtlRules.all, const PersianLtrRule()]);
 
 `check` runs on every widget you created. Call `context.report(severity, message, suggestion: ...)` for each problem, and read `context.isRtl` or `context.textDirection` to decide what to report.
 
+## Good to know
+
+The selected issue pulses on the screen. Pass `animate: false` to `RtlRadar.builder()` to turn the pulse off. It is also off automatically when the system asks for reduced motion.
+
 ## How it works
 
 `rtl_radar` walks the element tree of your screen. It reads each widget's creation location (the same `--track-widget-creation` data Flutter DevTools uses), so it keeps only the widgets you wrote and ignores the ones inside Flutter and pub packages. Each rule checks the widget it gets and reports problems. The overlay then paints a box and a badge over each problem, and the detail panel shows the message, the fix and the source location.
@@ -262,4 +342,3 @@ RtlRadar.builder(rules: [...RtlRules.all, const PersianLtrRule()]);
 ## License
 
 MIT © [Parsa Banitaba](https://parsabanitaba.ir). See [LICENSE](https://github.com/Sureiamdiamond/rtl_radar/blob/main/LICENSE).
-

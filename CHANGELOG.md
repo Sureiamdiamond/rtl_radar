@@ -1,3 +1,12 @@
+## 0.2.0
+
+* The selected issue has a pulsing glow, and the overlay text is a little larger. The glow can be turned off with `animate: false`, and it is off when the system asks for reduced motion.
+* Filter chips (All, Errors, Warnings, Info) in the issue list, and `RtlRadarController.listFilter` to set the filter from code.
+* `RtlBaseline` to accept known issues, and `RtlScanner().scanApp(baseline:)` to report only new ones.
+* `formatRtlReportJson` and `formatRtlReportMarkdown`, and `RtlRadarController.exportJson()` and `exportMarkdown()`.
+* Two new rules: `transform-offset` (warning) and `hardcoded-directionality` (info). There are now 10 built-in rules.
+* `animate` option on `RtlRadar` and `RtlRadar.builder()`.
+
 ## 0.1.3
 
 * Fix four missing `@override` annotations so the package scores full static-analysis points.

@@ -14,7 +14,7 @@
 <div dir="rtl">
 
 <p align="center">
-  <b>خطاهای چیدمان راست‌به‌چپ و متن دوجهته را در اپ Flutter خود پیدا کنید، همراه با فایل و خطِ دقیق، و بیشترشان را با یک دستور درست کنید.</b>
+  <b>باگ‌های چیدمان راست‌به‌چپ و متن دوجهته را در اپ فلاترتان پیدا کنید، با فایل و خط دقیق، و بیشترشان را با یک دستور درست کنید.</b>
 </p>
 
 <p align="center">
@@ -22,9 +22,9 @@
   <a href="#شروع-سریع">شروع سریع</a> &nbsp;·&nbsp;
   <a href="#اصلاح-خودکار">اصلاح خودکار</a> &nbsp;·&nbsp;
   <a href="#قوانین">قوانین</a> &nbsp;·&nbsp;
-  <a href="#استفاده-در-ci">CI</a> &nbsp;·&nbsp;
-  <a href="https://pub.dev/documentation/rtl_radar/latest/">مستندات API</a> &nbsp;·&nbsp;
-  <a href="https://github.com/Sureiamdiamond/rtl_radar/blob/main/README.md">English</a>
+  <a dir="ltr" href="#استفاده-در-ci">CI</a> &nbsp;·&nbsp;
+  <a dir="rtl" href="https://pub.dev/documentation/rtl_radar/latest/">مستندات API</a> &nbsp;·&nbsp;
+  <a dir="ltr" href="https://github.com/Sureiamdiamond/rtl_radar/blob/main/README.md">English</a>
 </p>
 
 </div>
@@ -47,7 +47,7 @@ PositionedDirectional(end: 12, top: 0, child: badge)
 
 <div dir="rtl">
 
-`rtl_radar` خطوط بخش «قبل» را روی صفحه‌ی زنده‌ی شما پیدا می‌کند و نسخه‌ی «بعد» را به‌عنوان اصلاح نشان می‌دهد. بعد با یک دستور، خودش کد را برایتان بازنویسی می‌کند:
+رادار خط‌های «قبل» را روی صفحه‌ی زنده‌ی اپ پیدا می‌کند و نسخه‌ی «بعد» را پیشنهاد می‌دهد. بعد با یک دستور، خودش کد را بازنویسی می‌کند:
 
 </div>
 
@@ -63,7 +63,7 @@ dart run rtl_radar:fix
 
 ## شروع سریع
 
-۱. بسته را اضافه کنید:
+۱. پکیج را اضافه کنید:
 
 </div>
 
@@ -73,7 +73,7 @@ flutter pub add rtl_radar
 
 <div dir="rtl">
 
-۲. `RtlRadar.builder()` را به برنامه‌تان بدهید:
+۲. در `MaterialApp` بنویسید <code dir="ltr">builder: RtlRadar.builder()</code>
 
 </div>
 
@@ -98,35 +98,35 @@ class MyApp extends StatelessWidget {
 
 <div dir="rtl">
 
-۳. برنامه را اجرا کنید و روی برچسب کپسولی **RTL Radar** در گوشه‌ی پایین‑چپ بزنید تا رادار روشن شود. برای دیدن مشکل و اصلاحش، روی یک نشان شماره‌دار بزنید.
+۳. برنامه را اجرا کنید و روی دکمه‌ی **RTL Radar** در گوشه‌ی پایین‑چپ بزنید تا رادار روشن شود. برای دیدن مشکل و راه درست کردنش، روی یکی از نشان‌های شماره‌دار بزنید.
 
 ## چرا
 
-- **باگ‌های RTL تا وقتی کسی زبان را عوض نکند دیده نمی‌شوند.** چیدمانی که در انگلیسی کاملاً درست به نظر می‌رسد، ممکن است در فارسی یا عربی به هم بریزد و تا وقتی کاربری گزارش ندهد، کسی متوجه نمی‌شود.
-- **APIهای غیرجهت‌دار `Flutter` بی‌صدا خراب می‌شوند.** `EdgeInsets.only(left: 24)`، `Alignment.centerLeft`، `Positioned(right: 12)` و `TextAlign.left` وقتی چیدمان آینه می‌شود، سمت فیزیکی خود را حفظ می‌کنند، پس فاصله‌ها در جای اشتباه قرار می‌گیرند.
-- **خطاهای متن دوجهته به‌سختی دیده می‌شوند.** شماره تلفنی مثل `+98 912 123 4567` یا نام محصولی مثل `C++` داخل یک جمله‌ی فارسی ممکن است ارقامش برعکس یا نمادهایش در سمت اشتباه نمایش داده شوند.
+- **باگ‌های RTL تا وقتی کسی زبان را عوض نکند دیده نمی‌شوند.** چیدمانی که در انگلیسی کاملاً درست است، ممکن است در فارسی یا عربی به هم بریزد و تا وقتی کاربری گزارش ندهد، کسی متوجه نمی‌شود.
+- **کدهای left و right در فلاتر بی‌صدا خراب می‌شوند.** مقدارهایی مثل `EdgeInsets.only(left: 24)`، `Alignment.centerLeft`، `Positioned(right: 12)` و `TextAlign.left` وقتی چیدمان آینه می‌شود در همان سمت قبلی می‌مانند، پس فاصله‌ها در جای اشتباه قرار می‌گیرند.
+- **باگ‌های متن دوجهته سخت به چشم می‌آیند.** شماره تلفنی مثل <code dir="ltr">+98 912 123 4567</code> یا اسمی مثل <code dir="ltr">C++</code> وسط یک جمله‌ی فارسی ممکن است به‌هم‌ریخته نشان داده شود.
 
-`rtl_radar` روی صفحه‌ی زنده‌ی اپ شما اجرا می‌شود، این مشکلات را برجسته می‌کند و به شما می‌گوید چه چیزی را تغییر دهید.
+رادار روی صفحه‌ی زنده‌ی اپ اجرا می‌شود، این مشکلات را نشان می‌دهد و می‌گوید چه چیزی را تغییر دهید.
 
 ## امکانات
 
-- هر مشکل را روی صفحه با یک نشان شماره‌دار و یک کادر مشخص می‌کند. مشکلِ انتخاب‌شده یک درخشش ضربانی دارد.
-- مسیر منبع هر `widget` را به شکل `file:line:column` نشان می‌دهد؛ این کار با ردیابی ساخت `widget` در Flutter انجام می‌شود. فقط `widget`هایی که خودتان نوشته‌اید گزارش می‌شوند.
-- کد را خودش درست می‌کند: `dart run rtl_radar:fix` تغییرها را نشان می‌دهد و با `--apply` آن‌ها را در فایل‌ها می‌نویسد.
-- برای هر مشکل یک اصلاح قابل کپی ارائه می‌دهد، مثل `EdgeInsetsDirectional.only(start: 24)`.
-- دکمه‌ی Flip جهت متن را برعکس می‌کند تا هر دو جهت را بررسی کنید. می‌توانید فقط ویجت انتخاب‌شده را برعکس کنید (پیش‌فرض) یا کل برنامه را.
-- نمای فهرستی از همه‌ی مشکلات، با فیلترهای All، Errors، Warnings و Info و دکمه‌های قبلی و بعدی.
-- برای پروژه‌های بزرگ، `baseline` با `RtlBaseline`: در CI فقط روی مشکلات جدید شکست بخورید.
-- خروجی گزارش به JSON یا Markdown با `formatRtlReportJson` و `formatRtlReportMarkdown`، و روی کنترلر با `exportJson()` و `exportMarkdown()`.
-- متد `printReport()` روی کنترلر، کل گزارش را در کنسول چاپ می‌کند.
-- ده قانون داخلی و امکان تعریف قوانین سفارشی خودتان.
-- با `RtlIgnore` یک زیردرخت را نادیده بگیرید، یا با `ignorePaths` فایل‌ها را بر اساس مسیرشان کنار بگذارید.
+- هر مشکل را روی صفحه با یک کادر و یک نشان شماره‌دار مشخص می‌کند. مشکلی که انتخاب کرده‌اید می‌درخشد.
+- محل دقیق هر مشکل را به شکل `file:line:column` نشان می‌دهد و فقط ویجت‌هایی را گزارش می‌کند که خودتان نوشته‌اید.
+- کد را خودش درست می‌کند: `dart run rtl_radar:fix` تغییرها را نشان می‌دهد و با <code dir="ltr">--apply</code> آن‌ها را در فایل‌ها می‌نویسد ([توضیح بیشتر](#اصلاح-خودکار)).
+- برای هر مشکل کد درست را پیشنهاد می‌دهد و می‌توانید آن را کپی کنید، مثل `EdgeInsetsDirectional.only(start: 24)`.
+- دکمه‌ی Flip جهت را برعکس می‌کند تا هر دو حالت را ببینید: فقط برای ویجت انتخاب‌شده (پیش‌فرض) یا برای کل اپ.
+- فهرست همه‌ی مشکلات، با فیلترهای All، Errors، Warnings و Info و دکمه‌های قبلی و بعدی.
+- برای پروژه‌های بزرگ: با `RtlBaseline` مشکلات فعلی را ثبت کنید تا CI فقط با مشکل جدید خطا بدهد.
+- گزارش را به JSON یا Markdown خروجی می‌دهد: با `formatRtlReportJson` و `formatRtlReportMarkdown`، یا روی کنترلر با <code dir="ltr">exportJson()</code> و <code dir="ltr">exportMarkdown()</code>.
+- متد <code dir="ltr">printReport()</code> روی کنترلر، کل گزارش را در کنسول چاپ می‌کند.
+- ده قانون داخلی دارد و می‌توانید قانون خودتان را هم اضافه کنید.
+- با `RtlIgnore` یک بخش از صفحه را کنار می‌گذارید و با `ignorePaths` فایل‌های یک مسیر را.
 - به هیچ چیزی جز SDK فلاتر وابسته نیست.
-- در بیلدهای release به‌طور پیش‌فرض غیرفعال است.
+- در نسخه‌ی release به‌طور پیش‌فرض خاموش است.
 
 ## امتحانش کنید
 
-[دموی زنده](https://sureiamdiamond.github.io/rtl_radar/) را باز کنید: یک صفحه‌ی فروشگاه فارسی با سوئیچی بین نسخه‌ی دارای باگ و نسخه‌ی اصلاح‌شده. RTL Radar روشن شروع می‌شود؛ روی یکی از نشان‌های شماره‌دار بزنید تا مشکل و اصلاحش را ببینید، یا به نسخه‌ی درست بروید و ببینید شمارش به صفر می‌رسد. (دموی وب یک build از نوع release است، پس مسیر فایل‌ها را نشان نمی‌دهد. برای دیدنشان، [نمونه](https://github.com/Sureiamdiamond/rtl_radar/tree/main/example) را در حالت debug اجرا کنید.)
+[دموی زنده](https://sureiamdiamond.github.io/rtl_radar/) را باز کنید: یک صفحه‌ی فروشگاه فارسی که می‌توانید بین نسخه‌ی باگ‌دار و نسخه‌ی درستش جابه‌جا شوید. رادار از اول روشن است. روی یکی از نشان‌های شماره‌دار بزنید تا مشکل و راه درست کردنش را ببینید، یا به نسخه‌ی درست بروید و ببینید تعداد مشکلات صفر می‌شود. (دموی وب نسخه‌ی release است و محل فایل‌ها را نشان نمی‌دهد. برای دیدن آن، [نمونه](https://github.com/Sureiamdiamond/rtl_radar/tree/main/example) را در حالت debug اجرا کنید.)
 
 </div>
 
@@ -134,23 +134,23 @@ class MyApp extends StatelessWidget {
   <img src="https://raw.githubusercontent.com/Sureiamdiamond/rtl_radar/main/doc/media/tour.gif" width="300" alt="تور RTL Radar">
 </p>
 
-| **۱. روشن کردن** | **۲. زدن روی نشان** | **۳. فهرست همه مشکلات** |
-| :---: | :---: | :---: |
-| <img src="https://raw.githubusercontent.com/Sureiamdiamond/rtl_radar/main/doc/media/overview.gif" width="200" alt="۱. روشن کردن"> | <img src="https://raw.githubusercontent.com/Sureiamdiamond/rtl_radar/main/doc/media/details.gif" width="200" alt="۲. زدن روی نشان"> | <img src="https://raw.githubusercontent.com/Sureiamdiamond/rtl_radar/main/doc/media/list.gif" width="200" alt="۳. فهرست همه مشکلات"> |
-
-| **۴. برعکس کردن جهت** | **۵. اصلاح؛ شمارش صفر می‌شود** |
-| :---: | :---: |
-| <img src="https://raw.githubusercontent.com/Sureiamdiamond/rtl_radar/main/doc/media/flip.gif" width="200" alt="۴. برعکس کردن جهت"> | <img src="https://raw.githubusercontent.com/Sureiamdiamond/rtl_radar/main/doc/media/fix.gif" width="200" alt="۵. اصلاح؛ شمارش صفر می‌شود"> |
-
 <div dir="rtl">
+
+| **۱. روشن کردن** | **۲. زدن روی نشان** | **۳. فهرست همه‌ی مشکلات** |
+| :---: | :---: | :---: |
+| <img src="https://raw.githubusercontent.com/Sureiamdiamond/rtl_radar/main/doc/media/overview.gif" width="200" alt="۱. روشن کردن"> | <img src="https://raw.githubusercontent.com/Sureiamdiamond/rtl_radar/main/doc/media/details.gif" width="200" alt="۲. زدن روی نشان"> | <img src="https://raw.githubusercontent.com/Sureiamdiamond/rtl_radar/main/doc/media/list.gif" width="200" alt="۳. فهرست همه‌ی مشکلات"> |
+
+| **۴. برعکس کردن جهت** | **۵. بعد از اصلاح، تعداد صفر می‌شود** |
+| :---: | :---: |
+| <img src="https://raw.githubusercontent.com/Sureiamdiamond/rtl_radar/main/doc/media/flip.gif" width="200" alt="۴. برعکس کردن جهت"> | <img src="https://raw.githubusercontent.com/Sureiamdiamond/rtl_radar/main/doc/media/fix.gif" width="200" alt="۵. بعد از اصلاح، تعداد صفر می‌شود"> |
 
 ## تنظیمات
 
-`overlay` به‌طور پیش‌فرض خاموش است. برای روشن کردنش روی برچسب کپسولی **RTL Radar** در گوشه‌ی پایین‑چپ بزنید. با `initiallyActive: true` می‌توانید آن را از ابتدا روشن شروع کنید.
+رادار به‌طور پیش‌فرض خاموش است. برای روشن کردنش روی دکمه‌ی **RTL Radar** در گوشه‌ی پایین‑چپ بزنید. اگر `initiallyActive: true` بدهید، از همان اول روشن است.
 
-### ترکیب با `builder` موجود
+### اگر از قبل `builder` دارید
 
-اگر اپ شما از قبل `MaterialApp.builder` دارد، خودتان `child` را بپیچید:
+اگر اپ شما از قبل `MaterialApp.builder` دارد، خودتان `child` را داخل `RtlRadar` بگذارید:
 
 </div>
 
@@ -165,23 +165,23 @@ MaterialApp(
 
 <div dir="rtl">
 
-پارامترهای `RtlRadar.builder()` عبارت‌اند از `enabled`، `rules`، `ignorePaths`، `initiallyActive`، `showInfo`، `controller` و `animate`. سازنده‌ی `RtlRadar` همچنین `scanInterval` را می‌پذیرد.
+پارامترهای <code dir="ltr">RtlRadar.builder()</code> عبارت‌اند از `enabled`، `rules`، `ignorePaths`، `initiallyActive`، `showInfo`، `controller` و `animate`. سازنده‌ی `RtlRadar` پارامتر `scanInterval` را هم دارد.
 
 ## قوانین
 
 ده قانون داخلی:
 
-| شناسه قانون | شدت | کد اشتباه | اصلاح |
+| شناسه‌ی قانون | شدت | کد اشتباه | اصلاح |
 | --- | --- | --- | --- |
 | `directional-insets` | خطا | `EdgeInsets.only(left: 24)` | `EdgeInsetsDirectional.only(start: 24)` |
 | `directional-alignment` | خطا | `Alignment.centerLeft` | `AlignmentDirectional.centerStart` |
-| `directional-borders` | خطا | `BorderRadius.only(topLeft: Radius.circular(16))`، یا یک `Border` که دو طرف چپ و راستش متفاوت است | `BorderRadiusDirectional.only(topStart: Radius.circular(16))`، یا `BorderDirectional` |
+| `directional-borders` | خطا | `BorderRadius.only(topLeft: Radius.circular(16))`، یا یک `Border` که چپ و راستش فرق دارد | `BorderRadiusDirectional.only(topStart: Radius.circular(16))`، یا `BorderDirectional` |
 | `directional-positioned` | خطا | `Positioned(right: 12, ...)` | `PositionedDirectional(end: 12, ...)` |
 | `text-align` | هشدار | `TextAlign.left` | `TextAlign.start` |
 | `mirrored-icons` | هشدار | `Icon(Icons.keyboard_arrow_right)` | `Icon(Icons.chevron_right)` |
 | `bidi-text` | هشدار | `Text('+98 912 123 4567')` | `Text(BidiFix.ltr('+98 912 123 4567'))` |
 | `hardcoded-direction` | اطلاع | `Row(textDirection: TextDirection.ltr, ...)` | `textDirection` را حذف کنید، یا اگر عمدی است، ویجت را در `RtlIgnore` قرار دهید |
-| `transform-offset` | هشدار | `Transform.translate(offset: Offset(12, 0), ...)` | `Transform.translate(offset: Offset(12 * (Directionality.of(context) == TextDirection.rtl ? -1 : 1), 0), ...)`، که در RTL مقدار `dx` را منفی می‌کند |
+| `transform-offset` | هشدار | <code dir="ltr">Transform.translate(offset: Offset(12, 0), ...)</code> | <code dir="ltr">Transform.translate(offset: Offset(12 * (Directionality.of(context) == TextDirection.rtl ? -1 : 1), 0), ...)</code>، که در RTL مقدار `dx` را منفی می‌کند |
 | `hardcoded-directionality` | اطلاع | `Directionality(textDirection: TextDirection.ltr, ...)` | آن را حذف کنید تا جهت اپ به ارث برسد، یا اگر عمدی است، ویجت را در `RtlIgnore` قرار دهید |
 
 توضیحات:
@@ -193,7 +193,7 @@ MaterialApp(
 
 ## اصلاح خودکار
 
-دستور `dart run rtl_radar:fix` فایل‌های Dart داخل `lib` را می‌خواند و کدهای left/right را به start/end تبدیل می‌کند. لازم نیست اپ اجرا شود، پس صفحه‌هایی را هم که باز نکرده‌اید پوشش می‌دهد. تا وقتی `--apply` ندهید فقط تغییرها را نشان می‌دهد:
+دستور `dart run rtl_radar:fix` فایل‌های Dart داخل `lib` را می‌خواند و کدهای left/right را به start/end تبدیل می‌کند. لازم نیست اپ اجرا شود، پس صفحه‌هایی را هم که باز نکرده‌اید پوشش می‌دهد. تا وقتی <code dir="ltr">--apply</code> ندهید فقط تغییرها را نشان می‌دهد:
 
 </div>
 
@@ -205,7 +205,7 @@ dart format . && flutter analyze # then check the result
 
 <div dir="rtl">
 
-**شروع کدام سمت است؟** پیش‌فرض این است که صفحه‌ها برای زبانی چپ‌به‌راست طراحی شده‌اند، پس `left` به `start` تبدیل می‌شود. اگر اپ شما از اول فارسی یا عربی طراحی شده، `--rtl` را اضافه کنید تا `right` به `start` تبدیل شود. با انتخاب درست، ظاهر اپ در زبان خودش تغییر نمی‌کند و در جهت دیگر هم درست آینه می‌شود.
+**شروع کدام سمت است؟** پیش‌فرض این است که صفحه‌ها برای زبانی چپ‌به‌راست طراحی شده‌اند، پس `left` به `start` تبدیل می‌شود. اگر اپ شما از اول برای فارسی یا عربی طراحی شده، <code dir="ltr">--rtl</code> را اضافه کنید تا `right` به `start` تبدیل شود. با انتخاب درست، ظاهر اپ در زبان خودش تغییر نمی‌کند و در جهت دیگر هم درست آینه می‌شود.
 
 | قانون | چه چیزی خودکار اصلاح می‌شود |
 | --- | --- |
@@ -218,25 +218,25 @@ dart format . && flutter analyze # then check the result
 
 بقیه‌ی قوانین به تصمیم شما نیاز دارند و در خود رادار نشان داده می‌شوند.
 
-**محتاط عمل می‌کند.** یک مقدار فقط وقتی تغییر می‌کند که مستقیم به پارامتری از Flutter داده شده باشد که نوع جهت‌دار را می‌پذیرد. به بقیه، مثل `final EdgeInsets p = EdgeInsets.only(left: 8)` یا `InkWell.borderRadius`، دست نمی‌زند و فاصله‌ها و گوشه‌های این‌چنینی را برای بررسی دستی فهرست می‌کند. در آزمایش روی بیش از ۲۶۰۰ فایل از سورس، تست‌ها و نمونه‌های خود Flutter، بیش از ۵۶۰ تغییر داد و هیچ خطای جدیدی در analyzer ایجاد نشد. با این حال نوع‌های کد شما را نمی‌شناسد، پس اول کامیت کنید و بعد diff را مرور کنید.
+**محتاط عمل می‌کند.** یک مقدار فقط وقتی تغییر می‌کند که مستقیم به پارامتری از فلاتر داده شده باشد که نوع جهت‌دار را قبول می‌کند. به بقیه، مثل `final EdgeInsets p = EdgeInsets.only(left: 8)` یا `InkWell.borderRadius`، دست نمی‌زند و فاصله‌ها و گوشه‌هایی از این نوع را فهرست می‌کند تا خودتان نگاه کنید. در آزمایش روی بیش از ۲۶۰۰ فایل از کد، تست‌ها و نمونه‌های خود فلاتر، بیش از ۵۶۰ تغییر داد و هیچ خطای جدیدی در analyzer پیدا نشد. با این حال نوع‌های کد شما را نمی‌شناسد، پس اول کامیت کنید و بعد diff را مرور کنید.
 
 | گزینه | کاربرد |
 | --- | --- |
-| `--apply` | تغییرها را در فایل‌ها می‌نویسد |
-| `--rtl` | صفحه‌ها برای زبانی راست‌به‌چپ طراحی شده‌اند |
-| `--rules=<id,id>` | فقط همین قوانین را اصلاح می‌کند |
-| `--set-exit-if-changed` | اگر چیزی برای اصلاح باشد با کد ۱ خارج می‌شود؛ مناسب CI |
+| <code dir="ltr">--apply</code> | تغییرها را در فایل‌ها می‌نویسد |
+| <code dir="ltr">--rtl</code> | صفحه‌ها برای زبانی راست‌به‌چپ طراحی شده‌اند |
+| <code dir="ltr">--rules=&lt;id,id&gt;</code> | فقط همین قوانین را اصلاح می‌کند |
+| <code dir="ltr">--set-exit-if-changed</code> | اگر چیزی برای اصلاح باشد با کد ۱ خارج می‌شود؛ مناسب CI |
 | `lib/a.dart lib/screens` | به‌جای `lib` این فایل‌ها یا پوشه‌ها را بررسی می‌کند |
 
-برای دست‌نخورده ماندن یک خط، کامنت `// rtl_radar: ignore` را روی همان خط یا خط بالایی بگذارید، و برای کل فایل `// rtl_radar: ignore_file` را. کدهای داخل `RtlIgnore` و `Directionality` و فایل‌های تولیدشده نادیده گرفته می‌شوند.
+برای دست‌نخورده ماندن یک خط، کامنت <code dir="ltr">// rtl_radar: ignore</code> را روی همان خط یا خط بالایی بگذارید، و برای کل فایل <code dir="ltr">// rtl_radar: ignore_file</code> را. کدهای داخل `RtlIgnore` و `Directionality` و فایل‌های تولیدشده نادیده گرفته می‌شوند.
 
 از داخل Dart هم در دسترس است: `RtlFixer().fix(source)` از `package:rtl_radar/fixer.dart`.
 
 ## متن دوجهته
 
-مشکلات دوجهته از ترکیب متن چپ‌به‌راست و راست‌به‌چپ در یک رشته به وجود می‌آیند. `BidiAnalyzer` (که آن هم export شده است) سه نوع مشکل را گزارش می‌کند:
+مشکل دوجهته وقتی پیش می‌آید که متن چپ‌به‌راست و راست‌به‌چپ در یک رشته کنار هم باشند. کلاس `BidiAnalyzer` (که خودتان هم می‌توانید از آن استفاده کنید) سه نوع مشکل را پیدا می‌کند:
 
-**۱. `foreignDirectionEdges`:** کل یک رشته برخلاف جهت پاراگراف است و با علامت نگارشی یا عدد شروع یا تمام می‌شود. مثال تحلیلگر `Hello!` در چیدمان RTL است که به صورت `!Hello` نمایش داده می‌شود.
+**۱. رشته‌ی خلاف جهت (`foreignDirectionEdges`):** کل رشته برخلاف جهت پاراگراف است و با علامت یا عدد شروع یا تمام می‌شود. مثلاً <code dir="ltr">Hello!</code> در چیدمان RTL به شکل <code dir="ltr">!Hello</code> دیده می‌شود.
 
 </div>
 
@@ -252,7 +252,7 @@ Text(BidiFix.ltr('Hello!'))
 
 <div dir="rtl">
 
-**۲. `reorderedNumbers`:** رشته‌ای که فقط عدد و نماد دارد داخل یک پاراگراف RTL قرار گرفته، پس گروه‌هایش به ترتیب معکوس نمایش داده می‌شوند. `+98 912 123 4567` به صورت `4567 123 912 98+` نشان داده می‌شود.
+**۲. عددهای جابه‌جا (`reorderedNumbers`):** گروه‌های رشته‌ای که فقط عدد و علامت دارد، در پاراگراف RTL برعکس چیده می‌شوند. مثلاً <code dir="ltr">+98 912 123 4567</code> به شکل <code dir="ltr">4567 123 912 98+</code> دیده می‌شود.
 
 </div>
 
@@ -266,7 +266,7 @@ Text(BidiFix.ltr('+98 912 123 4567'))
 
 <div dir="rtl">
 
-**۳. `detachedSymbols`:** نمادهایی که به یک کلمه‌ی با جهت مخالف چسبیده‌اند، از آن جدا می‌شوند. `C++` یا `.NET` داخل یک جمله‌ی فارسی ممکن است به صورت `++C` یا `NET.` نمایش داده شوند.
+**۳. علامت‌های جداشده (`detachedSymbols`):** علامت‌هایی که به کلمه‌ای با جهت مخالف چسبیده‌اند، از آن جدا می‌شوند. مثلاً <code dir="ltr">C++</code> و <code dir="ltr">.NET</code> وسط یک جمله‌ی فارسی ممکن است به شکل <code dir="ltr">++C</code> و <code dir="ltr">NET.</code> دیده شوند.
 
 </div>
 
@@ -282,20 +282,20 @@ Text(BidiFix.fix('من با C++ و .NET کار می‌کنم', rtl: true))
 
 ### توابع کمکی `BidiFix`
 
-`BidiFix` متن را داخل `isolate`های یونیکد می‌پیچد؛ این `isolate`ها یک قطعه‌ی تعبیه‌شده را کنار هم نگه می‌دارند، بدون اینکه روی متن اطرافش اثری بگذارند. موتور متن Flutter از آن‌ها پشتیبانی می‌کند.
+کلاس `BidiFix` متن را بین کاراکترهای isolate یونیکد می‌گذارد. این کاراکترها یک تکه متن را کنار هم نگه می‌دارند، بدون اینکه روی متن اطرافش اثر بگذارند. موتور متن فلاتر از آن‌ها پشتیبانی می‌کند.
 
 | تابع | نتیجه |
 | --- | --- |
 | `BidiFix.ltr(text)` | همیشه از چپ به راست چیده می‌شود؛ مثلاً برای شماره تلفن یا نام انگلیسی |
 | `BidiFix.rtl(text)` | همیشه از راست به چپ چیده می‌شود |
-| `BidiFix.auto(text)` | جهت از اولین حرف قوی خود متن پیروی می‌کند؛ برای محتوای کاربر مناسب است |
-| `BidiFix.fix(text, rtl: true)` | هر مشکلی را که `BidiAnalyzer` پیدا کند می‌پیچد، و اگر مشکلی نباشد، `text` را بدون تغییر برمی‌گرداند |
+| `BidiFix.auto(text)` | جهت را از اولین حرف خود متن می‌گیرد؛ برای متنی که کاربر وارد می‌کند مناسب است |
+| `BidiFix.fix(text, rtl: true)` | هر مشکلی را که `BidiAnalyzer` پیدا کند درست می‌کند، و اگر مشکلی نباشد `text` را بدون تغییر برمی‌گرداند |
 
-اگر خواستید متن را خودتان بررسی کنید، `BidiAnalyzer.analyze(text, rtl: true)` فهرستی از اشیای `BidiIssue` را برای آن رشته برمی‌گرداند.
+اگر می‌خواهید خودتان متن را بررسی کنید، `BidiAnalyzer.analyze(text, rtl: true)` مشکلات آن رشته را به شکل فهرستی از `BidiIssue` برمی‌گرداند.
 
 ## کنترل از داخل کد
 
-با `RtlRadarController` می‌توانید رادار را روشن کنید، جزئیات یک مشکل یا فهرست را باز کنید، جهت را برعکس کنید و به مشکلات پیدا‌شده دسترسی داشته باشید. برای تست‌های integration، گرفتن اسکرین‌شات و دموهای راهنما مفید است (گیف‌های بالا هم همین‌طور ضبط شده‌اند).
+با `RtlRadarController` می‌توانید رادار را روشن کنید، جزئیات یک مشکل یا فهرست را باز کنید، جهت را برعکس کنید و به مشکلات پیداشده دسترسی داشته باشید. برای تست‌های integration، گرفتن اسکرین‌شات و ساختن دمو به کار می‌آید (گیف‌های بالا هم همین‌طور ضبط شده‌اند).
 
 </div>
 
@@ -319,7 +319,7 @@ print(radar.issues.length); // what is on screen right now
 
 ## استفاده در تست‌ها
 
-کل اپ را در یک `widget test` اسکن کنید و اگر مشکلی پیدا شد، تست را شکست دهید:
+کل اپ را در یک تست ویجت اسکن کنید تا اگر مشکلی بود، تست رد شود:
 
 </div>
 
@@ -333,13 +333,13 @@ testWidgets('home screen has no RTL issues', (tester) async {
 
 <div dir="rtl">
 
-`formatRtlReport` همان متن خوانای گزارشی را برمی‌گرداند که `RtlRadarController.printReport()` چاپ می‌کند.
+تابع `formatRtlReport` همان متنی را برمی‌گرداند که <code dir="ltr">RtlRadarController.printReport()</code> چاپ می‌کند.
 
 ## استفاده در CI
 
-در اپ‌های بزرگ ممکن است همه‌ی مشکلات را یک‌جا نتوان رفع کرد. یک `baseline` مشکلاتی را که فعلاً می‌پذیرید ثبت می‌کند، و تست فقط وقتی شکست می‌خورد که مشکل جدیدی دیده شود.
+در اپ‌های بزرگ معمولاً نمی‌شود همه‌ی مشکلات را یک‌جا حل کرد. در baseline مشکلاتی را که فعلاً می‌پذیرید ثبت می‌کنید تا تست فقط با مشکل جدید رد شود.
 
-یک بار `baseline` را از مشکلات فعلی بسازید و فایل آن را کامیت کنید:
+یک بار baseline را از مشکلات فعلی بسازید و فایلش را کامیت کنید:
 
 </div>
 
@@ -356,7 +356,7 @@ testWidgets('write RTL baseline', (tester) async {
 
 <div dir="rtl">
 
-سپس اپ را با آن بررسی کنید. اسکن فقط مشکل‌هایی را برمی‌گرداند که `baseline` آن‌ها را نمی‌شناسد، پس انتظار همچنان خالی بودن فهرست است:
+بعد اپ را با آن بررسی کنید. اسکن فقط مشکلاتی را برمی‌گرداند که در baseline نیستند، پس باز هم باید فهرست خالی باشد:
 
 </div>
 
@@ -373,7 +373,7 @@ testWidgets('no new RTL issues', (tester) async {
 
 <div dir="rtl">
 
-کلید هر مشکل در `baseline` از سه بخش ساخته می‌شود: شناسه‌ی قانون، فایل و پیام. شماره خط و ستون جزو کلید نیستند، پس ویرایش کدِ اطراف یک مشکل شناخته‌شده، آن را باطل نمی‌کند. مشکلات یکسان شمارش می‌شوند: اگر `baseline` دو نسخه را بشناسد، نسخه‌ی سوم به‌عنوان مشکل جدید گزارش می‌شود. پیام هم جزو کلید است، پس اگر مقداری که داخل پیام آمده تغییر کند (مثلاً یک عدد)، آن مشکل جدید حساب می‌شود.
+کلید هر مشکل در baseline سه بخش دارد: شناسه‌ی قانون، فایل و پیام. شماره‌ی خط و ستون جزو کلید نیست، پس ویرایش کد اطراف یک مشکل ثبت‌شده آن را باطل نمی‌کند. مشکلات یکسان شمرده می‌شوند: اگر دو مورد ثبت شده باشد، مورد سوم مشکل جدید حساب می‌شود. پیام هم جزو کلید است، پس اگر چیزی داخل پیام عوض شود (مثلاً یک عدد)، آن هم مشکل جدید حساب می‌شود.
 
 برای اینکه بدون اجرای اپ جلوی ورود کد left/right جدید را بگیرید، `dart run rtl_radar:fix --set-exit-if-changed` را به CI اضافه کنید.
 
@@ -389,7 +389,7 @@ File('rtl_report.md').writeAsStringSync(formatRtlReportMarkdown(issues));
 
 <div dir="rtl">
 
-روی کنترلر هم همین خروجی‌ها برای مشکلات روی صفحه وجود دارد. با `listFilter` می‌توانید فهرست را به یک شدت محدود کنید؛ نشان‌های روی صفحه همچنان همه‌ی مشکلات را نشان می‌دهند:
+روی کنترلر هم همین خروجی‌ها را برای مشکلات روی صفحه دارید. با `listFilter` فهرست را به یک شدت محدود می‌کنید؛ نشان‌های روی صفحه همچنان همه‌ی مشکلات را نشان می‌دهند:
 
 </div>
 
@@ -403,7 +403,7 @@ radar.listFilter = RtlSeverity.error; // list only errors
 
 ## نادیده گرفتن موارد
 
-- **`RtlIgnore`** کل زیردرخت خودش را نادیده می‌گیرد. از آن برای ویجت‌هایی استفاده کنید که عمداً به جهت خاصی وابسته‌اند، مثل فیلد شماره تلفن:
+- ویجت **`RtlIgnore`** همه‌ی چیزهای داخل خودش را نادیده می‌گیرد. برای جاهایی است که عمداً جهت ثابت دارند، مثل فیلد شماره تلفن:
 
 </div>
 
@@ -415,7 +415,7 @@ RtlIgnore(
 
 <div dir="rtl">
 
-- **`ignorePaths`** ویجت‌هایی را نادیده می‌گیرد که مسیر فایل سازنده‌شان شامل یکی از رشته‌های داده‌شده باشد:
+- پارامتر **`ignorePaths`** ویجت‌هایی را نادیده می‌گیرد که مسیر فایلشان یکی از این متن‌ها را داشته باشد:
 
 </div>
 
@@ -425,11 +425,11 @@ RtlRadar.builder(ignorePaths: ['/generated/'])
 
 <div dir="rtl">
 
-- **`showInfo: true`** موارد `info` را هم نشان می‌دهد، مثل مقادیر `textDirection` که مستقیم در کد نوشته شده‌اند و ویجت‌های `Directionality`.
+- با **`showInfo: true`** موارد `info` هم نشان داده می‌شوند، مثل مقدار `textDirection` که مستقیم در کد نوشته شده و ویجت‌های `Directionality`.
 
 ## قوانین سفارشی
 
-از `RtlRule` ارث‌بری کنید، سپس قانون خود را کنار قوانین داخلی به `rules` بدهید:
+از `RtlRule` ارث ببرید و قانون خودتان را کنار قوانین داخلی به `rules` بدهید:
 
 </div>
 
@@ -464,27 +464,27 @@ RtlRadar.builder(rules: [...RtlRules.all, const PersianLtrRule()]);
 
 <div dir="rtl">
 
-متد `check` روی هر ویجتی که ساخته‌اید اجرا می‌شود. برای هر مشکل `context.report(severity, message, suggestion: ...)` را صدا بزنید و با خواندن `context.isRtl` یا `context.textDirection` تصمیم بگیرید چه چیزی را گزارش کنید.
+متد `check` روی هر ویجتی که ساخته‌اید اجرا می‌شود. برای هر مشکل `context.report(severity, message, suggestion: ...)` را صدا بزنید و با `context.isRtl` یا `context.textDirection` تصمیم بگیرید چه چیزی را گزارش کنید.
 
 ## نکته‌ها
 
-انیمیشن مشکلِ انتخاب‌شده را می‌توان با `animate: false` در `RtlRadar.builder()` خاموش کرد. وقتی سیستم درخواست کاهش حرکت (reduced motion) کرده باشد، این انیمیشن خودبه‌خود خاموش است.
+درخشش مشکل انتخاب‌شده را می‌توانید با `animate: false` در <code dir="ltr">RtlRadar.builder()</code> خاموش کنید. اگر کاهش حرکت (reduced motion) در سیستم روشن باشد، خودش خاموش می‌شود.
 
 ## نحوه‌ی کار
 
-`rtl_radar` درخت `element` صفحه‌ی شما را پیمایش می‌کند. موقعیت ساخت هر ویجت را می‌خواند (همان داده‌ای که Flutter DevTools با `--track-widget-creation` استفاده می‌کند)، بنابراین فقط ویجت‌هایی را نگه می‌دارد که خودتان نوشته‌اید و ویجت‌های داخل Flutter یا پکیج‌های pub را کنار می‌گذارد. هر قانون ویجتی را که دریافت می‌کند بررسی می‌کند و مشکلات را گزارش می‌دهد. سپس overlay روی هر مشکل یک کادر و یک نشان می‌کشد، و پنل جزئیات پیام، اصلاح و مکان منبع را نشان می‌دهد.
+رادار درخت `element` صفحه را مرور می‌کند. محل ساخت هر ویجت را می‌خواند (همان داده‌ای که Flutter DevTools با <code dir="ltr">--track-widget-creation</code> استفاده می‌کند)، پس فقط ویجت‌هایی را نگه می‌دارد که خودتان نوشته‌اید و ویجت‌های داخل فلاتر یا پکیج‌های pub را کنار می‌گذارد. هر قانون، ویجت را بررسی می‌کند و مشکل را گزارش می‌دهد. بعد رادار روی هر مشکل یک کادر و یک نشان می‌کشد، و کارت جزئیات پیام، کد درست و محل فایل را نشان می‌دهد.
 
 ## پیش‌نیازها
 
-- `Flutter` نسخه‌ی ۳٫۲۹ یا جدیدتر (`Dart` نسخه‌ی ۳٫۷+).
-- شماره‌ی خط و فایل منبع به حالت debug نیاز دارد، یعنی اجرا از IDE یا با `flutter run` یا `flutter test`. بدون ردیابی ساخت (در buildهای release و profile، مثل دموی وب)، رادار همچنان کار می‌کند: ساختار داخلی ویجت‌های خودِ Flutter را کنار می‌گذارد و بقیه را بررسی می‌کند، ولی محل فایل را نمی‌تواند نشان دهد.
+- فلاتر نسخه‌ی ۳٫۲۹ یا جدیدتر (دارت نسخه‌ی ۳٫۷ یا جدیدتر).
+- محل فایل و شماره‌ی خط فقط در حالت debug نشان داده می‌شود، یعنی وقتی از IDE یا با `flutter run` یا `flutter test` اجرا می‌کنید. در نسخه‌های release و profile (مثل دموی وب) رادار باز هم کار می‌کند: ساختار داخلی ویجت‌های خود فلاتر را کنار می‌گذارد و بقیه را بررسی می‌کند، ولی نمی‌تواند محل فایل را نشان دهد.
 
 ## مشارکت
 
-اگر قانونی کد درست را خطا گرفت یا باگی را ندید، با چند خط کد [یک issue باز کنید](https://github.com/Sureiamdiamond/rtl_radar/issues/new/choose). از pull request هم استقبال می‌شود. در [CONTRIBUTING.md](https://github.com/Sureiamdiamond/rtl_radar/blob/main/.github/CONTRIBUTING.md) می‌بینید پروژه چطور اجرا می‌شود و چطور می‌توان قانون یا اصلاح جدید اضافه کرد.
+اگر قانونی کد درست را خطا گرفت یا باگی را ندید، با چند خط کد [یک issue باز کنید](https://github.com/Sureiamdiamond/rtl_radar/issues/new/choose). از pull request هم استقبال می‌شود. در [راهنمای مشارکت](https://github.com/Sureiamdiamond/rtl_radar/blob/main/.github/CONTRIBUTING.md) نوشته شده پروژه چطور اجرا می‌شود و چطور می‌توانید قانون یا اصلاح جدید اضافه کنید.
 
 ## مجوز
 
-MIT © [Parsa Banitaba](https://parsabanitaba.ir). متن کامل را در [LICENSE](https://github.com/Sureiamdiamond/rtl_radar/blob/main/LICENSE) ببینید.
+این پروژه با مجوز MIT منتشر شده است. © [Parsa Banitaba](https://parsabanitaba.ir). متن کامل را در [LICENSE](https://github.com/Sureiamdiamond/rtl_radar/blob/main/LICENSE) ببینید.
 
 </div>

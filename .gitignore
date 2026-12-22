@@ -8,7 +8,6 @@ pubspec.lock
 .DS_Store
 example/android/
 example/ios/
-example/web/
 example/macos/
 example/linux/
 example/windows/

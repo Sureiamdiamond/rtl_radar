@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- `flutter build` replaces this with the value of --base-href. -->
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <title>RTL Radar demo</title>
+  <meta name="description" content="Live demo of RTL Radar, a Flutter package that finds right-to-left layout and bidi text bugs on the screen and fixes most of them with one command.">
+  <meta name="theme-color" content="#06132E">
+
+  <!-- The card shown when somebody shares the link. -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="RTL Radar">
+  <meta property="og:title" content="RTL Radar: find and fix right-to-left bugs in Flutter">
+  <meta property="og:description" content="Try it in the browser: tap a numbered badge on a Persian shop screen to see the bug and its fix.">
+  <meta property="og:url" content="https://sureiamdiamond.github.io/rtl_radar/">
+  <meta property="og:image" content="https://sureiamdiamond.github.io/rtl_radar/social.jpg">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="RTL Radar next to a phone screen where every right-to-left bug has a numbered badge">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <!-- iOS meta tags & icons -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="RTL Radar">
+  <link rel="apple-touch-icon" href="icons/Icon-maskable-192.png">
+
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="manifest" href="manifest.json">
+
+  <style>
+    /* Shown until Flutter draws its first frame. */
+    body { margin: 0; background: #06132E; }
+    #loading {
+      position: fixed; inset: 0; z-index: 1;
+      display: flex; flex-direction: column; align-items: center;
+      justify-content: center; gap: 28px;
+      background: radial-gradient(circle at 20% 30%, #123A78, #06132E 90%);
+      color: #D0E4FF; font: 18px system-ui, sans-serif;
+      transition: opacity .15s;
+    }
+    #loading svg { width: 132px; height: 132px; }
+    #loading .sweep { transform-origin: 256px 256px; animation: sweep 2s linear infinite; }
+    @keyframes sweep { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { #loading .sweep { animation: none; } }
+  </style>
+</head>
+<body>
+  <div id="loading" role="status">
+    <svg viewBox="0 0 512 512" aria-hidden="true">
+      <defs>
+        <radialGradient id="beam" cx="256" cy="256" r="190" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="#40C4FF" stop-opacity=".6"/>
+          <stop offset="1" stop-color="#40C4FF" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <g fill="none" stroke="#40C4FF" stroke-opacity=".4" stroke-width="7">
+        <circle cx="256" cy="256" r="190"/>
+        <circle cx="256" cy="256" r="128"/>
+        <circle cx="256" cy="256" r="66"/>
+        <path d="M66 256H446M256 66V446"/>
+      </g>
+      <g class="sweep">
+        <path d="M256 256V66A190 190 0 0 0 91.5 161Z" fill="url(#beam)"/>
+        <path d="M256 256V66" stroke="#40C4FF" stroke-width="9" stroke-linecap="round"/>
+      </g>
+      <circle cx="256" cy="256" r="13" fill="#40C4FF"/>
+    </svg>
+    <span>Loading the demo</span>
+  </div>
+  <noscript>This demo needs JavaScript.</noscript>
+
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      var loading = document.getElementById('loading');
+      loading.style.opacity = 0;
+      setTimeout(function () { loading.remove(); }, 200);
+    });
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>

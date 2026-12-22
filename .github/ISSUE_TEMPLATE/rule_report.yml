@@ -1,0 +1,68 @@
+name: Wrong or missed report
+description: A rule reports correct code, misses a bug, or a fix changes the wrong thing.
+labels: ["rules"]
+body:
+  - type: dropdown
+    id: problem
+    attributes:
+      label: What is wrong?
+      options:
+        - It reports code that is fine
+        - It misses a real bug
+        - The suggested fix is wrong
+        - "dart run rtl_radar:fix changed something it should not"
+        - "dart run rtl_radar:fix skipped something it could fix"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: rule
+    attributes:
+      label: Which rule?
+      options:
+        - directional-insets
+        - directional-alignment
+        - directional-borders
+        - directional-positioned
+        - text-align
+        - mirrored-icons
+        - bidi-text
+        - hardcoded-direction
+        - transform-offset
+        - hardcoded-directionality
+        - I am not sure
+    validations:
+      required: true
+
+  - type: textarea
+    id: code
+    attributes:
+      label: Code
+      description: The widget, or the few lines, that the report is about.
+      render: dart
+    validations:
+      required: true
+
+  - type: dropdown
+    id: direction
+    attributes:
+      label: Direction of the screen
+      options:
+        - Right to left
+        - Left to right
+        - Both
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should happen instead?
+    validations:
+      required: true
+
+  - type: input
+    id: rtl-version
+    attributes:
+      label: rtl_radar version
+      placeholder: "for example 0.3.0"
+    validations:
+      required: true

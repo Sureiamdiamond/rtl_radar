@@ -1,0 +1,55 @@
+name: Bug report
+description: Something crashes or does not work as the docs describe.
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where does it happen?
+      options:
+        - Overlay on the screen
+        - "dart run rtl_radar:fix"
+        - Scanner in tests
+        - BidiFix or BidiAnalyzer
+        - Something else
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Describe the problem and the steps that lead to it.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+
+  - type: textarea
+    id: code
+    attributes:
+      label: Code to reproduce
+      description: The smallest code that shows the problem.
+      render: dart
+
+  - type: input
+    id: rtl-version
+    attributes:
+      label: rtl_radar version
+      placeholder: "for example 0.3.0"
+    validations:
+      required: true
+
+  - type: input
+    id: flutter-version
+    attributes:
+      label: Flutter version
+      description: Run `flutter --version` and paste the first line.
+    validations:
+      required: true
+
+  - type: textarea
+    id: output
+    attributes:
+      label: Screenshots or console output

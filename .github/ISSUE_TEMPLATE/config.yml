@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Read the documentation
+    url: https://pub.dev/packages/rtl_radar
+    about: Setup, the rules and the fix command, on the pub.dev package page.
+  - name: Try the live demo
+    url: https://sureiamdiamond.github.io/rtl_radar/
+    about: Switch between a buggy and a fixed Persian shop screen in the browser.

@@ -16,6 +16,8 @@ topics:
 screenshots:
   - description: RTL Radar icon.
     path: doc/images/icon.png
+  - description: One command rewrites left/right code to start/end code.
+    path: doc/media/autofix.png
   - description: Every RTL bug on the screen gets a numbered badge.
     path: doc/media/overview.png
   - description: Tap a badge to see the problem and a copyable fix.

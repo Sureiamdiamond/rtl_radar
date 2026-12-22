@@ -20,6 +20,7 @@ body:
     attributes:
       label: Which rule?
       options:
+        - I am not sure
         - directional-insets
         - directional-alignment
         - directional-borders
@@ -30,7 +31,6 @@ body:
         - hardcoded-direction
         - transform-offset
         - hardcoded-directionality
-        - I am not sure
     validations:
       required: true
 

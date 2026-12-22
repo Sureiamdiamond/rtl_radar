@@ -207,10 +207,11 @@ void main() {
         home: Scaffold(
           body: Builder(
             key: appKey,
-            builder: (BuildContext context) => const Padding(
-              padding: EdgeInsets.only(left: 40),
-              child: Text('سلام', textAlign: TextAlign.left),
-            ),
+            builder:
+                (BuildContext context) => const Padding(
+                  padding: EdgeInsets.only(left: 40),
+                  child: Text('سلام', textAlign: TextAlign.left),
+                ),
           ),
         ),
       ),
@@ -388,14 +389,15 @@ void main() {
     final RtlRadarController controller = RtlRadarController();
     await tester.pumpWidget(
       MaterialApp(
-        builder: (BuildContext context, Widget? child) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(disableAnimations: true),
-          child: RtlRadar(
-            enabled: true,
-            controller: controller,
-            child: child ?? const SizedBox.shrink(),
-          ),
-        ),
+        builder:
+            (BuildContext context, Widget? child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(disableAnimations: true),
+              child: RtlRadar(
+                enabled: true,
+                controller: controller,
+                child: child ?? const SizedBox.shrink(),
+              ),
+            ),
         home: const Directionality(
           textDirection: TextDirection.rtl,
           child: Scaffold(

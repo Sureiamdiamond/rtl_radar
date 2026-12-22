@@ -26,6 +26,9 @@ Future<void> runDemoScene(
   await s.wait(1500); // fonts and the first scan
 
   switch (scene) {
+    case 'still':
+      // Just the radar on the buggy screen, for tool/record_autofix.py.
+      radar.isActive = true;
     case 'overview':
       await s.overview();
     case 'details':
@@ -124,7 +127,12 @@ class _Script {
     await caption('All issues on the screen, in one list');
     await tap(listButton);
     radar.isListOpen = true;
-    await wait(2400);
+    await wait(1000);
+    demoCaption.value = null; // it covers the filter chips
+    await wait(1400);
+    radar.listFilter = RtlSeverity.error;
+    await wait(1500);
+    radar.listFilter = null;
     await tap(Offset(screen.width / 2, 44));
     radar.select(0);
     await wait(2000);
@@ -134,7 +142,9 @@ class _Script {
   Future<void> flip() async {
     radar.isActive = true;
     radar.flipScope = RtlFlipScope.selected;
-    await caption('Flip just the selected widget: if it stays put, it will not mirror');
+    await caption(
+      'Flip just the selected widget: if it stays put, it will not mirror',
+    );
     if (radar.issues.isNotEmpty) {
       await tap(badgeOf(radar.issues.first));
       radar.select(0);

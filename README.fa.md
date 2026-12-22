@@ -12,7 +12,7 @@
 <div dir="rtl">
 
 <p align="center">
-  <b>خطاهای چیدمان راست‌به‌چپ و متن دوجهته را در اپ Flutter خود پیدا کنید، همراه با فایل و خطِ دقیقی که باید اصلاح شود.</b><br>
+  <b>خطاهای چیدمان راست‌به‌چپ و متن دوجهته را در اپ Flutter خود پیدا کنید، همراه با فایل و خطِ دقیق، و بیشترشان را با یک دستور درست کنید.</b><br>
   <a href="https://sureiamdiamond.github.io/rtl_radar/">دموی زنده</a> · <a href="https://github.com/Sureiamdiamond/rtl_radar/blob/main/README.md">English</a>
 </p>
 
@@ -36,7 +36,19 @@ PositionedDirectional(end: 12, top: 0, child: badge)
 
 <div dir="rtl">
 
-`rtl_radar` خطوط بخش «قبل» را روی صفحه‌ی زنده‌ی شما پیدا می‌کند و نسخه‌ی «بعد» را به‌عنوان اصلاح نشان می‌دهد.
+`rtl_radar` خطوط بخش «قبل» را روی صفحه‌ی زنده‌ی شما پیدا می‌کند و نسخه‌ی «بعد» را به‌عنوان اصلاح نشان می‌دهد. بعد با یک دستور، خودش کد را برایتان بازنویسی می‌کند:
+
+</div>
+
+```sh
+dart run rtl_radar:fix
+```
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Sureiamdiamond/rtl_radar/main/doc/media/autofix.gif" width="100%" alt="دستور fix شش تغییر را نشان می‌دهد و اعمال می‌کند">
+</p>
+
+<div dir="rtl">
 
 ## شروع سریع
 
@@ -89,8 +101,9 @@ class MyApp extends StatelessWidget {
 
 - هر مشکل را روی صفحه با یک نشان شماره‌دار و یک کادر مشخص می‌کند. مشکلِ انتخاب‌شده یک درخشش ضربانی دارد.
 - مسیر منبع هر `widget` را به شکل `file:line:column` نشان می‌دهد؛ این کار با ردیابی ساخت `widget` در Flutter انجام می‌شود. فقط `widget`هایی که خودتان نوشته‌اید گزارش می‌شوند.
+- کد را خودش درست می‌کند: `dart run rtl_radar:fix` تغییرها را نشان می‌دهد و با `--apply` آن‌ها را در فایل‌ها می‌نویسد.
 - برای هر مشکل یک اصلاح قابل کپی ارائه می‌دهد، مثل `EdgeInsetsDirectional.only(start: 24)`.
-- دکمه‌ی Flip جهت متن را برعکس می‌کند تا هر دو جهت را بررسی کنید. می‌توانید فقط ویجت مورد انتخاب‌شده را برعکس کنید (پیش‌فرض) یا کل برنامه را.
+- دکمه‌ی Flip جهت متن را برعکس می‌کند تا هر دو جهت را بررسی کنید. می‌توانید فقط ویجت انتخاب‌شده را برعکس کنید (پیش‌فرض) یا کل برنامه را.
 - نمای فهرستی از همه‌ی مشکلات، با فیلترهای All، Errors، Warnings و Info و دکمه‌های قبلی و بعدی.
 - برای پروژه‌های بزرگ، `baseline` با `RtlBaseline`: در CI فقط روی مشکلات جدید شکست بخورید.
 - خروجی گزارش به JSON یا Markdown با `formatRtlReportJson` و `formatRtlReportMarkdown`، و روی کنترلر با `exportJson()` و `exportMarkdown()`.
@@ -166,6 +179,47 @@ MaterialApp(
 - قانون `hardcoded-direction` مقدار `textDirection` را روی `Row`، `Column`، `Wrap` و `Stack` بررسی می‌کند، و `hardcoded-directionality` ویجت‌های `Directionality` را.
 - قانون `transform-offset` علاوه بر `Transform`، ویجت `FractionalTranslation` را هم بررسی می‌کند.
 - مواردِ `info` پنهان‌اند، مگر اینکه `showInfo: true` بدهید.
+
+## اصلاح خودکار
+
+دستور `dart run rtl_radar:fix` فایل‌های Dart داخل `lib` را می‌خواند و کدهای left/right را به start/end تبدیل می‌کند. لازم نیست اپ اجرا شود، پس صفحه‌هایی را هم که باز نکرده‌اید پوشش می‌دهد. تا وقتی `--apply` ندهید فقط تغییرها را نشان می‌دهد:
+
+</div>
+
+```sh
+dart run rtl_radar:fix           # preview
+dart run rtl_radar:fix --apply   # write the changes
+dart format . && flutter analyze # then check the result
+```
+
+<div dir="rtl">
+
+**شروع کدام سمت است؟** پیش‌فرض این است که صفحه‌ها برای زبانی چپ‌به‌راست طراحی شده‌اند، پس `left` به `start` تبدیل می‌شود. اگر اپ شما از اول فارسی یا عربی طراحی شده، `--rtl` را اضافه کنید تا `right` به `start` تبدیل شود. با انتخاب درست، ظاهر اپ در زبان خودش تغییر نمی‌کند و در جهت دیگر هم درست آینه می‌شود.
+
+| قانون | چه چیزی خودکار اصلاح می‌شود |
+| --- | --- |
+| `directional-insets` | `EdgeInsets.only`، `EdgeInsets.fromLTRB` |
+| `directional-alignment` | `Alignment.centerLeft` و بقیه‌ی ثابت‌های چپ و راست |
+| `directional-borders` | `BorderRadius.only`، `BorderRadius.horizontal`، `Border` |
+| `directional-positioned` | `Positioned`، `AnimatedPositioned` |
+| `text-align` | `TextAlign.left`، `TextAlign.right` |
+| `mirrored-icons` | `Icons.keyboard_arrow_left`، `Icons.keyboard_arrow_right` و مدل‌های دیگرشان |
+
+بقیه‌ی قوانین به تصمیم شما نیاز دارند و در خود رادار نشان داده می‌شوند.
+
+**محتاط عمل می‌کند.** یک مقدار فقط وقتی تغییر می‌کند که مستقیم به پارامتری از Flutter داده شده باشد که نوع جهت‌دار را می‌پذیرد. به بقیه، مثل `final EdgeInsets p = EdgeInsets.only(left: 8)` یا `InkWell.borderRadius`، دست نمی‌زند و فاصله‌ها و گوشه‌های این‌چنینی را برای بررسی دستی فهرست می‌کند. در آزمایش روی بیش از ۲۶۰۰ فایل از سورس، تست‌ها و نمونه‌های خود Flutter، بیش از ۵۶۰ تغییر داد و هیچ خطای جدیدی در analyzer ایجاد نشد. با این حال نوع‌های کد شما را نمی‌شناسد، پس اول کامیت کنید و بعد diff را مرور کنید.
+
+| گزینه | کاربرد |
+| --- | --- |
+| `--apply` | تغییرها را در فایل‌ها می‌نویسد |
+| `--rtl` | صفحه‌ها برای زبانی راست‌به‌چپ طراحی شده‌اند |
+| `--rules=<id,id>` | فقط همین قوانین را اصلاح می‌کند |
+| `--set-exit-if-changed` | اگر چیزی برای اصلاح باشد با کد ۱ خارج می‌شود؛ مناسب CI |
+| `lib/a.dart lib/screens` | به‌جای `lib` این فایل‌ها یا پوشه‌ها را بررسی می‌کند |
+
+برای دست‌نخورده ماندن یک خط، کامنت `// rtl_radar: ignore` را روی همان خط یا خط بالایی بگذارید، و برای کل فایل `// rtl_radar: ignore_file` را. کدهای داخل `RtlIgnore` و `Directionality` و فایل‌های تولیدشده نادیده گرفته می‌شوند.
+
+از داخل Dart هم در دسترس است: `RtlFixer().fix(source)` از `package:rtl_radar/fixer.dart`.
 
 ## متن دوجهته
 
@@ -309,6 +363,8 @@ testWidgets('no new RTL issues', (tester) async {
 <div dir="rtl">
 
 کلید هر مشکل در `baseline` از سه بخش ساخته می‌شود: شناسه‌ی قانون، فایل و پیام. شماره خط و ستون جزو کلید نیستند، پس ویرایش کدِ اطراف یک مشکل شناخته‌شده، آن را باطل نمی‌کند. مشکلات یکسان شمارش می‌شوند: اگر `baseline` دو نسخه را بشناسد، نسخه‌ی سوم به‌عنوان مشکل جدید گزارش می‌شود. پیام هم جزو کلید است، پس اگر مقداری که داخل پیام آمده تغییر کند (مثلاً یک عدد)، آن مشکل جدید حساب می‌شود.
+
+برای اینکه بدون اجرای اپ جلوی ورود کد left/right جدید را بگیرید، `dart run rtl_radar:fix --set-exit-if-changed` را به CI اضافه کنید.
 
 برای artifactهای CI یا کامنت pull request، گزارش را به JSON یا Markdown تبدیل کنید:
 

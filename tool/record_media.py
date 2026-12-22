@@ -31,10 +31,10 @@ SCALE = 2  # stills are taken at 2x for sharp text
 SCENES = {
     "overview": (7.0, {"overview": 5.8}),
     "details": (10.5, {"details": 4.3}),
-    "list": (8.0, {"list": 4.6}),
+    "list": (9.5, {"list": 4.6}),
     "flip": (10.5, {"flipped": 4.6}),
     "fix": (8.0, {"fixed": 5.0}),
-    "tour": (37.0, {}),
+    "tour": (38.5, {}),
 }
 
 
@@ -111,4 +111,5 @@ async def main() -> None:
         print(f"{f.name}: {f.stat().st_size // 1024} KB")
 
 
-asyncio.run(main())
+if __name__ == "__main__":
+    asyncio.run(main())

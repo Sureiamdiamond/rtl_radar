@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import 'baseline.dart';
+import 'fixer.dart';
 import 'issue.dart';
 import 'names.dart';
 import 'rules.dart';
@@ -130,10 +131,8 @@ class RtlScanner {
     try {
       // ignore: invalid_use_of_visible_for_testing_member
       final InspectorSerializationDelegate delegate =
-          // ignore: invalid_use_of_visible_for_testing_member
-          InspectorSerializationDelegate(
-            service: WidgetInspectorService.instance,
-          );
+      // ignore: invalid_use_of_visible_for_testing_member
+      InspectorSerializationDelegate(service: WidgetInspectorService.instance);
       final Map<String, Object?> props = delegate.additionalNodeProperties(
         widget.toDiagnosticsNode(),
       );
@@ -255,12 +254,10 @@ class RtlScanner {
 String formatRtlReport(List<RtlIssue> issues) {
   if (issues.isEmpty) return 'rtl_radar: no RTL issues found ✓';
   final StringBuffer b = StringBuffer();
-  final int errors = issues
-      .where((RtlIssue i) => i.severity == RtlSeverity.error)
-      .length;
-  final int warnings = issues
-      .where((RtlIssue i) => i.severity == RtlSeverity.warning)
-      .length;
+  final int errors =
+      issues.where((RtlIssue i) => i.severity == RtlSeverity.error).length;
+  final int warnings =
+      issues.where((RtlIssue i) => i.severity == RtlSeverity.warning).length;
   final int infos = issues.length - errors - warnings;
   b.writeln(
     'rtl_radar: ${issues.length} RTL issue(s) — '
@@ -277,6 +274,13 @@ String formatRtlReport(List<RtlIssue> issues) {
   for (final RtlIssue issue in sorted) {
     b.writeln();
     b.writeln(issue.toString());
+  }
+  if (issues.any((RtlIssue i) => RtlFixer.fixableRules.contains(i.ruleId))) {
+    b.writeln();
+    b.writeln(
+      'Many of these can be fixed for you. Preview the changes with: '
+      'dart run rtl_radar:fix',
+    );
   }
   return b.toString();
 }

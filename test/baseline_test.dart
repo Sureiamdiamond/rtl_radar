@@ -19,9 +19,10 @@ RtlIssue issue({
     message: message,
     widgetType: 'Text',
     suggestion: 'textAlign: TextAlign.end',
-    location: file == null
-        ? null
-        : RtlSourceLocation(file: '/app/$file', line: line, column: 5),
+    location:
+        file == null
+            ? null
+            : RtlSourceLocation(file: '/app/$file', line: line, column: 5),
   );
 }
 
@@ -97,10 +98,11 @@ void main() {
   });
 
   test('toJson writes a version and sorted keys', () {
-    final String json = RtlBaseline.fromIssues(<RtlIssue>[
-      issue(),
-      issue(rule: 'bidi-text', message: 'x'),
-    ]).toJson();
+    final String json =
+        RtlBaseline.fromIssues(<RtlIssue>[
+          issue(),
+          issue(rule: 'bidi-text', message: 'x'),
+        ]).toJson();
     expect(jsonDecode(json), <String, Object?>{
       'version': 1,
       'issues': <String, Object?>{

@@ -230,9 +230,8 @@ void main() {
         child: Text('TODO'),
       ),
     );
-    final List<RtlIssue> issues = RtlScanner(
-      rules: const <RtlRule>[_NoTodo()],
-    ).scanApp();
+    final List<RtlIssue> issues =
+        RtlScanner(rules: const <RtlRule>[_NoTodo()]).scanApp();
     expect(ids(issues), <String>['no-todo']);
   });
 }

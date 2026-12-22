@@ -260,9 +260,10 @@ class DirectionalAlignmentRule extends RtlRule {
     if (value is Alignment && value.x != 0) {
       final double x = context.isRtl ? -value.x : value.x;
       final String key = '${_n(x)},${_n(value.y)}';
-      final String suggestion = _names.containsKey(key)
-          ? 'AlignmentDirectional.${_names[key]}'
-          : 'AlignmentDirectional(${_n(x)}, ${_n(value.y)})';
+      final String suggestion =
+          _names.containsKey(key)
+              ? 'AlignmentDirectional.${_names[key]}'
+              : 'AlignmentDirectional(${_n(x)}, ${_n(value.y)})';
       context.report(
         RtlSeverity.error,
         '${widgetName(w)}.alignment uses $value, which stays on the same '

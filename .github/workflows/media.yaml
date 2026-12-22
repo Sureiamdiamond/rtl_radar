@@ -33,6 +33,19 @@ jobs:
           sudo apt-get update && sudo apt-get install -y ffmpeg
       - name: Record the scenes
         run: python tool/record_media.py example/build/web doc/media
+      - name: Record the auto-fix
+        run: |
+          sudo apt-get install -y fonts-dejavu-core
+          mkdir -p /tmp/fix && cp -r example/build/web /tmp/fix/before
+          cd example
+          dart run rtl_radar:fix --help > /dev/null
+          dart run rtl_radar:fix --no-color > /tmp/fix/preview.txt
+          dart run rtl_radar:fix --no-color --apply > /tmp/fix/apply.txt
+          flutter build web --release --no-web-resources-cdn --pwa-strategy=none
+          cp -r build/web /tmp/fix/after
+          git checkout -- lib
+          cd ..
+          python tool/record_autofix.py /tmp/fix doc/media
       - uses: actions/upload-artifact@v4
         with:
           name: media

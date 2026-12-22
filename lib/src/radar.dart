@@ -128,9 +128,10 @@ class RtlRadarController extends ChangeNotifier {
   }
 
   /// The index in [issues] of the issue whose details are shown, or -1.
-  int get selectedIndex => _selected == null
-      ? -1
-      : _issues.indexWhere((RtlIssue i) => i.identity == _selected);
+  int get selectedIndex =>
+      _selected == null
+          ? -1
+          : _issues.indexWhere((RtlIssue i) => i.identity == _selected);
 
   /// The issue whose details are shown, if any.
   RtlIssue? get selectedIssue {
@@ -141,9 +142,10 @@ class RtlRadarController extends ChangeNotifier {
   /// Shows the details of `issues[index]`, or hides them when [index] is
   /// null or out of range. Closes the list.
   void select(int? index) {
-    _selected = (index == null || index < 0 || index >= _issues.length)
-        ? null
-        : _issues[index].identity;
+    _selected =
+        (index == null || index < 0 || index >= _issues.length)
+            ? null
+            : _issues[index].identity;
     _listOpen = false;
     notifyListeners();
   }
@@ -419,9 +421,8 @@ class _RtlRadarState extends State<RtlRadar>
     if (content is! Element || stack == null) return;
     List<RtlIssue> issues = _scanner.scan(content, relativeTo: stack);
     if (!widget.showInfo) {
-      issues = issues
-          .where((RtlIssue i) => i.severity != RtlSeverity.info)
-          .toList();
+      issues =
+          issues.where((RtlIssue i) => i.severity != RtlSeverity.info).toList();
     }
     final String signature = issues
         .map((RtlIssue i) => '${i.identity}@${i.rect}')
@@ -451,9 +452,10 @@ class _RtlRadarState extends State<RtlRadar>
       content = Directionality(
         // Radar-owned: keyed so the hardcoded-directionality rule skips it.
         key: const ValueKey<String>('rtl_radar_app_direction'),
-        textDirection: ambient == TextDirection.rtl
-            ? TextDirection.ltr
-            : TextDirection.rtl,
+        textDirection:
+            ambient == TextDirection.rtl
+                ? TextDirection.ltr
+                : TextDirection.rtl,
         child: content,
       );
     }
@@ -474,13 +476,14 @@ class _RtlRadarState extends State<RtlRadar>
               // is rebuilt, not the app.
               child: AnimatedBuilder(
                 animation: _pulse,
-                builder: (BuildContext context, Widget? child) => CustomPaint(
-                  painter: _IssuePainter(
-                    issues,
-                    selected,
-                    _breath(_pulse.value),
-                  ),
-                ),
+                builder:
+                    (BuildContext context, Widget? child) => CustomPaint(
+                      painter: _IssuePainter(
+                        issues,
+                        selected,
+                        _breath(_pulse.value),
+                      ),
+                    ),
               ),
             ),
           ),
@@ -572,12 +575,13 @@ class _RtlRadarState extends State<RtlRadar>
           bottom: _fab.dy + safe.bottom,
           child: GestureDetector(
             onTap: () => c.isActive = true,
-            onPanUpdate: (DragUpdateDetails d) => setState(() {
-              _fab = Offset(
-                (_fab.dx + d.delta.dx).clamp(0.0, double.infinity),
-                (_fab.dy - d.delta.dy).clamp(0.0, double.infinity),
-              );
-            }),
+            onPanUpdate:
+                (DragUpdateDetails d) => setState(() {
+                  _fab = Offset(
+                    (_fab.dx + d.delta.dx).clamp(0.0, double.infinity),
+                    (_fab.dy - d.delta.dy).clamp(0.0, double.infinity),
+                  );
+                }),
             child: const _Pill(),
           ),
         ),
@@ -612,23 +616,24 @@ class _RtlRadarState extends State<RtlRadar>
   /// over its rect. Requires [_canPreview].
   Widget _flipPreview(RtlIssue issue) {
     final Element element = issue.element!;
-    final Directionality? direction = element
-        .findAncestorWidgetOfExactType<Directionality>();
+    final Directionality? direction =
+        element.findAncestorWidgetOfExactType<Directionality>();
     final TextDirection appDirection =
         direction?.textDirection ?? TextDirection.ltr;
     // The theme and text style come from the widget's own place in the app,
     // so the copy looks the same. find...OfExactType does not make the app
     // depend on them.
     final Theme? theme = element.findAncestorWidgetOfExactType<Theme>();
-    final DefaultTextStyle? text = element
-        .findAncestorWidgetOfExactType<DefaultTextStyle>();
+    final DefaultTextStyle? text =
+        element.findAncestorWidgetOfExactType<DefaultTextStyle>();
     final IconTheme? icons = element.findAncestorWidgetOfExactType<IconTheme>();
 
     Widget child = Directionality(
       key: const ValueKey<String>('rtl_radar_flip_preview_direction'),
-      textDirection: appDirection == TextDirection.rtl
-          ? TextDirection.ltr
-          : TextDirection.rtl,
+      textDirection:
+          appDirection == TextDirection.rtl
+              ? TextDirection.ltr
+              : TextDirection.rtl,
       child: element.widget,
     );
     child = Material(type: MaterialType.transparency, child: child);
@@ -683,17 +688,19 @@ class _RtlRadarState extends State<RtlRadar>
           child: GestureDetector(
             onTap: () => _c.select(i),
             // Only the selected badge pulses; the others are static.
-            child: i == selected
-                ? AnimatedBuilder(
-                    animation: _pulse,
-                    builder: (BuildContext context, Widget? child) => _badgeBox(
-                      issues[i],
-                      i,
-                      selected: true,
-                      glow: _breath(_pulse.value),
-                    ),
-                  )
-                : _badgeBox(issues[i], i, selected: false, glow: 0),
+            child:
+                i == selected
+                    ? AnimatedBuilder(
+                      animation: _pulse,
+                      builder:
+                          (BuildContext context, Widget? child) => _badgeBox(
+                            issues[i],
+                            i,
+                            selected: true,
+                            glow: _breath(_pulse.value),
+                          ),
+                    )
+                    : _badgeBox(issues[i], i, selected: false, glow: 0),
           ),
         ),
       );
@@ -718,15 +725,16 @@ class _RtlRadarState extends State<RtlRadar>
         color: color,
         shape: BoxShape.circle,
         border: Border.all(color: Colors.white, width: selected ? 2.5 : 1.2),
-        boxShadow: selected
-            ? <BoxShadow>[
-                BoxShadow(
-                  color: color.withValues(alpha: 0.3 + 0.4 * glow),
-                  blurRadius: 4 + 8 * glow,
-                  spreadRadius: 1 + 3 * glow,
-                ),
-              ]
-            : null,
+        boxShadow:
+            selected
+                ? <BoxShadow>[
+                  BoxShadow(
+                    color: color.withValues(alpha: 0.3 + 0.4 * glow),
+                    blurRadius: 4 + 8 * glow,
+                    spreadRadius: 1 + 3 * glow,
+                  ),
+                ]
+                : null,
       ),
       child: Text(
         '${index + 1}',
@@ -1301,86 +1309,88 @@ class _IssueList extends StatelessWidget {
             ),
           ),
           Expanded(
-            child: shown.isEmpty
-                ? Center(
-                    child: Text(
-                      issues.isEmpty
-                          ? 'Nothing to fix on this screen 🎉'
-                          : 'No issues with this filter',
-                    ),
-                  )
-                : ListView.separated(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    itemCount: shown.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 1),
-                    itemBuilder: (BuildContext context, int row) {
-                      final int i = shown[row];
-                      final RtlIssue issue = issues[i];
-                      return GestureDetector(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: () => onSelect(i),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 8,
-                          ),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: <Widget>[
-                              Container(
-                                width: 20,
-                                height: 20,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: _colorOf(issue.severity),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: Text(
-                                  '${i + 1}',
-                                  style: const TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold,
+            child:
+                shown.isEmpty
+                    ? Center(
+                      child: Text(
+                        issues.isEmpty
+                            ? 'Nothing to fix on this screen 🎉'
+                            : 'No issues with this filter',
+                      ),
+                    )
+                    : ListView.separated(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      itemCount: shown.length,
+                      separatorBuilder: (_, _) => const SizedBox(height: 1),
+                      itemBuilder: (BuildContext context, int row) {
+                        final int i = shown[row];
+                        final RtlIssue issue = issues[i];
+                        return GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => onSelect(i),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: <Widget>[
+                                Container(
+                                  width: 20,
+                                  height: 20,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    color: _colorOf(issue.severity),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Text(
+                                    '${i + 1}',
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold,
+                                    ),
                                   ),
                                 ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: <Widget>[
-                                    Text(
-                                      '${issue.ruleId} · ${issue.widgetType}',
-                                      style: const TextStyle(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                    Text(
-                                      issue.message,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontSize: 13,
-                                        color: Colors.white70,
-                                      ),
-                                    ),
-                                    if (issue.location != null)
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: <Widget>[
                                       Text(
-                                        issue.location!.short,
+                                        '${issue.ruleId} · ${issue.widgetType}',
                                         style: const TextStyle(
-                                          color: Color(0xFF9CDCFE),
-                                          fontSize: 13,
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w600,
                                         ),
                                       ),
-                                  ],
+                                      Text(
+                                        issue.message,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 13,
+                                          color: Colors.white70,
+                                        ),
+                                      ),
+                                      if (issue.location != null)
+                                        Text(
+                                          issue.location!.short,
+                                          style: const TextStyle(
+                                            color: Color(0xFF9CDCFE),
+                                            fontSize: 13,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        ),
-                      );
-                    },
-                  ),
+                        );
+                      },
+                    ),
           ),
         ],
       ),

@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <b>Find right-to-left layout and bidi text bugs in your Flutter app, with the exact file and line to fix.</b><br>
+  <b>Find right-to-left layout and bidi text bugs in your Flutter app, with the exact file and line, and fix most of them with one command.</b><br>
   <a href="https://sureiamdiamond.github.io/rtl_radar/">Live demo</a> ·
   <a href="https://github.com/Sureiamdiamond/rtl_radar/blob/main/README.fa.md">راهنمای فارسی</a>
 </p>
@@ -27,7 +27,15 @@ Padding(padding: EdgeInsetsDirectional.only(start: 24), child: label)
 PositionedDirectional(end: 12, top: 0, child: badge)
 ```
 
-The radar finds the calls in the Before lines on your live screen and points to the After version as the fix.
+The radar finds the calls in the Before lines on your live screen and points to the After version as the fix. Then one command rewrites them for you:
+
+```sh
+dart run rtl_radar:fix
+```
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Sureiamdiamond/rtl_radar/main/doc/media/autofix.gif" width="100%" alt="The fix command previews and applies six changes, and the app follows the reading direction">
+</p>
 
 ## Quick start
 
@@ -72,6 +80,7 @@ The radar finds the calls in the Before lines on your live screen and points to 
 
 - Highlights each problem on the screen with a numbered badge and an outline. The selected issue has a pulsing glow.
 - Shows the source `file:line:column` of the widget, using Flutter's widget creation tracking. Only widgets from your own code are reported.
+- Fixes the code for you: `dart run rtl_radar:fix` previews the changes as a diff, and `--apply` writes them ([details](#fix-it-automatically)).
 - Gives a copyable fix for each issue, such as `EdgeInsetsDirectional.only(start: 24)`.
 - Flip button that switches the text direction, so you can check both directions. It flips only the selected issue's widget (the default) or the whole app.
 - List view of all issues, with filter chips (All, Errors, Warnings, Info) and previous and next navigation.
@@ -141,6 +150,43 @@ Notes:
 - `hardcoded-direction` checks `textDirection` on `Row`, `Column`, `Wrap` and `Stack`. `hardcoded-directionality` checks `Directionality` widgets.
 - `transform-offset` also checks `FractionalTranslation`.
 - `info` issues are hidden unless you pass `showInfo: true`.
+
+## Fix it automatically
+
+`dart run rtl_radar:fix` reads the Dart files in `lib` and rewrites left/right code to start/end code. The app does not have to run, so it also covers screens you have not opened. It only shows a diff until you pass `--apply`:
+
+```sh
+dart run rtl_radar:fix           # preview
+dart run rtl_radar:fix --apply   # write the changes
+dart format . && flutter analyze # then check the result
+```
+
+**Which side is the start?** By default the tool assumes the screens were designed in a left-to-right language, so `left` becomes `start`. If your app was designed in Persian, Arabic or another right-to-left language, pass `--rtl` and `right` becomes `start`. With the right choice the app looks the same as before in its own language, and mirrors correctly in the other direction.
+
+| Rule | Fixed automatically |
+| --- | --- |
+| `directional-insets` | `EdgeInsets.only`, `EdgeInsets.fromLTRB` |
+| `directional-alignment` | `Alignment.centerLeft` and the other left and right constants |
+| `directional-borders` | `BorderRadius.only`, `BorderRadius.horizontal`, `Border` |
+| `directional-positioned` | `Positioned`, `AnimatedPositioned` |
+| `text-align` | `TextAlign.left`, `TextAlign.right` |
+| `mirrored-icons` | `Icons.keyboard_arrow_left`, `Icons.keyboard_arrow_right` and their variants |
+
+The other rules need a decision from you, so they stay in the overlay.
+
+**It is careful.** A value is changed only when it goes straight into a Flutter parameter that accepts the directional type. Anything else, such as `final EdgeInsets p = EdgeInsets.only(left: 8)` or `InkWell.borderRadius`, is left alone; insets and corners like these are listed for a manual look. In a test on more than 2,600 files of Flutter's own source, tests and samples it made over 560 changes and added no analyzer errors. It does not know your types, though, so commit first and review the diff.
+
+| Option | What it does |
+| --- | --- |
+| `--apply` | Write the changes |
+| `--rtl` | The screens were designed in a right-to-left language |
+| `--rules=<id,id>` | Fix only these rules |
+| `--set-exit-if-changed` | Exit with code 1 when there is something to fix, for CI |
+| `lib/a.dart lib/screens` | Check these files or folders instead of `lib` |
+
+Keep a line as it is with a `// rtl_radar: ignore` comment on it or on the line above, or a whole file with `// rtl_radar: ignore_file`. Code inside `RtlIgnore` or `Directionality` and generated files are skipped.
+
+The engine is also available in Dart: `RtlFixer().fix(source)` from `package:rtl_radar/fixer.dart`.
 
 ## Bidi text
 
@@ -256,6 +302,8 @@ testWidgets('no new RTL issues', (tester) async {
 ```
 
 A baseline key is the rule id, the file and the message. Line and column numbers are not part of it, so editing code around a known issue does not invalidate it. Identical issues are counted: if the baseline knows two copies, a third one is reported as new. The message is part of the key, so an issue whose message changes, for example a number inside it, is reported as new.
+
+To keep new left/right code out without running the app, add `dart run rtl_radar:fix --set-exit-if-changed` as a CI step.
 
 For CI artifacts or a pull request comment, format the report as JSON or Markdown:
 

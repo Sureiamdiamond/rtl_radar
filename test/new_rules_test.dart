@@ -114,9 +114,10 @@ void main() {
           ),
         ),
       );
-      final List<RtlIssue> issues = RtlScanner(
-        rules: <RtlRule>[RtlRules.hardcodedDirectionality],
-      ).scanApp();
+      final List<RtlIssue> issues =
+          RtlScanner(
+            rules: <RtlRule>[RtlRules.hardcodedDirectionality],
+          ).scanApp();
       expect(ids(issues), <String>['hardcoded-directionality']);
       expect(issues.single.severity, RtlSeverity.info);
       expect(issues.single.widgetType, 'Directionality');
@@ -155,9 +156,10 @@ void main() {
           ),
         ),
       );
-      final List<RtlIssue> issues = RtlScanner(
-        rules: <RtlRule>[RtlRules.hardcodedDirectionality],
-      ).scanApp();
+      final List<RtlIssue> issues =
+          RtlScanner(
+            rules: <RtlRule>[RtlRules.hardcodedDirectionality],
+          ).scanApp();
       expect(issues, isEmpty);
     });
   });

@@ -1,3 +1,11 @@
+## 0.3.0
+
+* New command: `dart run rtl_radar:fix` rewrites left/right code to start/end code. It previews a diff, and `--apply` writes it. It covers insets, alignment, borders, `Positioned`, `TextAlign` and arrow icons.
+* `--rtl` for apps designed in a right-to-left language, `--rules` to pick rules, and `--set-exit-if-changed` for CI.
+* `// rtl_radar: ignore` and `// rtl_radar: ignore_file` comments for the command.
+* `RtlFixer` in `package:rtl_radar/fixer.dart` gives the same fixes from Dart code.
+* The text report mentions the command when it can help.
+
 ## 0.2.0
 
 * The selected issue has a pulsing glow, and the overlay text is a little larger. The glow can be turned off with `animate: false`, and it is off when the system asks for reduced motion.

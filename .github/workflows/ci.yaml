@@ -34,6 +34,13 @@ jobs:
       - name: Analyze the example
         working-directory: example
         run: flutter pub get && flutter analyze --no-fatal-infos
+      - name: Auto-fix the example, then analyze it again
+        working-directory: example
+        run: |
+          dart run rtl_radar:fix --apply
+          flutter analyze --no-fatal-infos
+          dart run rtl_radar:fix --set-exit-if-changed
+          git checkout -- lib
       - name: Check the package can be published
         if: matrix.name == 'stable'
         run: |

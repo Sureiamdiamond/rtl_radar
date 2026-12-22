@@ -148,12 +148,10 @@ String formatRtlReportMarkdown(Iterable<RtlIssue> issues) {
     b.write('No RTL issues found.\n');
     return b.toString();
   }
-  final int errors = list
-      .where((RtlIssue i) => i.severity == RtlSeverity.error)
-      .length;
-  final int warnings = list
-      .where((RtlIssue i) => i.severity == RtlSeverity.warning)
-      .length;
+  final int errors =
+      list.where((RtlIssue i) => i.severity == RtlSeverity.error).length;
+  final int warnings =
+      list.where((RtlIssue i) => i.severity == RtlSeverity.warning).length;
   final int infos = list.length - errors - warnings;
   b
     ..write(
@@ -164,9 +162,8 @@ String formatRtlReportMarkdown(Iterable<RtlIssue> issues) {
     ..write('|---|---|---|---|---|---|\n');
   for (final RtlIssue issue in list) {
     final String location = issue.location?.short ?? '-';
-    final String fix = issue.suggestion == null
-        ? '-'
-        : '`${_cell(issue.suggestion!)}`';
+    final String fix =
+        issue.suggestion == null ? '-' : '`${_cell(issue.suggestion!)}`';
     b.write(
       '| ${issue.severity.name} | `${issue.ruleId}` | `${_cell(location)}` | '
       '${_cell(issue.widgetType)} | ${_cell(issue.message)} | $fix |\n',

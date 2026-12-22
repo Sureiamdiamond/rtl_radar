@@ -1,19 +1,30 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/Sureiamdiamond/rtl_radar/main/doc/images/banner.png" alt="RTL Radar" width="100%">
+  <img src="https://raw.githubusercontent.com/Sureiamdiamond/rtl_radar/main/doc/images/banner.png" alt="RTL Radar finds right-to-left layout and bidi text bugs in your Flutter app and fixes most of them with one command" width="100%">
 </p>
 
 <p align="center">
-  <a href="https://pub.dev/packages/rtl_radar"><img src="https://img.shields.io/pub/v/rtl_radar.svg?color=40C4FF" alt="pub version"></a>
+  <a href="https://pub.dev/packages/rtl_radar"><img src="https://img.shields.io/pub/v/rtl_radar?logo=dart&color=0175C2" alt="pub version"></a>
+  <a href="https://pub.dev/packages/rtl_radar/score"><img src="https://img.shields.io/pub/points/rtl_radar?logo=dart&color=0175C2" alt="pub points"></a>
+  <a href="https://pub.dev/packages/rtl_radar"><img src="https://img.shields.io/pub/likes/rtl_radar?logo=dart&color=0175C2" alt="pub likes"></a>
   <a href="https://github.com/Sureiamdiamond/rtl_radar/actions/workflows/ci.yaml"><img src="https://github.com/Sureiamdiamond/rtl_radar/actions/workflows/ci.yaml/badge.svg" alt="CI"></a>
   <a href="https://github.com/Sureiamdiamond/rtl_radar/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
-  <a href="https://sureiamdiamond.github.io/rtl_radar/"><img src="https://img.shields.io/badge/demo-live-2979FF.svg" alt="Live demo"></a>
+  <img src="https://img.shields.io/badge/Flutter-3.29%2B-02569B?logo=flutter" alt="Flutter 3.29 or newer">
 </p>
 
 <div dir="rtl">
 
 <p align="center">
-  <b>خطاهای چیدمان راست‌به‌چپ و متن دوجهته را در اپ Flutter خود پیدا کنید، همراه با فایل و خطِ دقیق، و بیشترشان را با یک دستور درست کنید.</b><br>
-  <a href="https://sureiamdiamond.github.io/rtl_radar/">دموی زنده</a> · <a href="https://github.com/Sureiamdiamond/rtl_radar/blob/main/README.md">English</a>
+  <b>خطاهای چیدمان راست‌به‌چپ و متن دوجهته را در اپ Flutter خود پیدا کنید، همراه با فایل و خطِ دقیق، و بیشترشان را با یک دستور درست کنید.</b>
+</p>
+
+<p align="center">
+  <a href="https://sureiamdiamond.github.io/rtl_radar/"><b>دموی زنده</b></a> &nbsp;·&nbsp;
+  <a href="#شروع-سریع">شروع سریع</a> &nbsp;·&nbsp;
+  <a href="#اصلاح-خودکار">اصلاح خودکار</a> &nbsp;·&nbsp;
+  <a href="#قوانین">قوانین</a> &nbsp;·&nbsp;
+  <a href="#استفاده-در-ci">CI</a> &nbsp;·&nbsp;
+  <a href="https://pub.dev/documentation/rtl_radar/latest/">مستندات API</a> &nbsp;·&nbsp;
+  <a href="https://github.com/Sureiamdiamond/rtl_radar/blob/main/README.md">English</a>
 </p>
 
 </div>
@@ -467,6 +478,10 @@ RtlRadar.builder(rules: [...RtlRules.all, const PersianLtrRule()]);
 
 - `Flutter` نسخه‌ی ۳٫۲۹ یا جدیدتر (`Dart` نسخه‌ی ۳٫۷+).
 - شماره‌ی خط و فایل منبع به حالت debug نیاز دارد، یعنی اجرا از IDE یا با `flutter run` یا `flutter test`. بدون ردیابی ساخت (در buildهای release و profile، مثل دموی وب)، رادار همچنان کار می‌کند: ساختار داخلی ویجت‌های خودِ Flutter را کنار می‌گذارد و بقیه را بررسی می‌کند، ولی محل فایل را نمی‌تواند نشان دهد.
+
+## مشارکت
+
+اگر قانونی کد درست را خطا گرفت یا باگی را ندید، با چند خط کد [یک issue باز کنید](https://github.com/Sureiamdiamond/rtl_radar/issues/new/choose). از pull request هم استقبال می‌شود. در [CONTRIBUTING.md](https://github.com/Sureiamdiamond/rtl_radar/blob/main/.github/CONTRIBUTING.md) می‌بینید پروژه چطور اجرا می‌شود و چطور می‌توان قانون یا اصلاح جدید اضافه کرد.
 
 ## مجوز
 

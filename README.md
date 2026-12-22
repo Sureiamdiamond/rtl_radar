@@ -1,18 +1,28 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/Sureiamdiamond/rtl_radar/main/doc/images/banner.png" alt="RTL Radar" width="100%">
+  <img src="https://raw.githubusercontent.com/Sureiamdiamond/rtl_radar/main/doc/images/banner.png" alt="RTL Radar finds right-to-left layout and bidi text bugs in your Flutter app and fixes most of them with one command" width="100%">
 </p>
 
 <p align="center">
-  <a href="https://pub.dev/packages/rtl_radar"><img src="https://img.shields.io/pub/v/rtl_radar.svg?color=40C4FF" alt="pub version"></a>
+  <a href="https://pub.dev/packages/rtl_radar"><img src="https://img.shields.io/pub/v/rtl_radar?logo=dart&color=0175C2" alt="pub version"></a>
+  <a href="https://pub.dev/packages/rtl_radar/score"><img src="https://img.shields.io/pub/points/rtl_radar?logo=dart&color=0175C2" alt="pub points"></a>
+  <a href="https://pub.dev/packages/rtl_radar"><img src="https://img.shields.io/pub/likes/rtl_radar?logo=dart&color=0175C2" alt="pub likes"></a>
   <a href="https://github.com/Sureiamdiamond/rtl_radar/actions/workflows/ci.yaml"><img src="https://github.com/Sureiamdiamond/rtl_radar/actions/workflows/ci.yaml/badge.svg" alt="CI"></a>
   <a href="https://github.com/Sureiamdiamond/rtl_radar/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT license"></a>
-  <a href="https://sureiamdiamond.github.io/rtl_radar/"><img src="https://img.shields.io/badge/demo-live-2979FF.svg" alt="Live demo"></a>
+  <img src="https://img.shields.io/badge/Flutter-3.29%2B-02569B?logo=flutter" alt="Flutter 3.29 or newer">
 </p>
 
 <p align="center">
-  <b>Find right-to-left layout and bidi text bugs in your Flutter app, with the exact file and line, and fix most of them with one command.</b><br>
-  <a href="https://sureiamdiamond.github.io/rtl_radar/">Live demo</a> ·
-  <a href="https://github.com/Sureiamdiamond/rtl_radar/blob/main/README.fa.md">راهنمای فارسی</a>
+  <b>Find right-to-left layout and bidi text bugs in your Flutter app, with the exact file and line, and fix most of them with one command.</b>
+</p>
+
+<p align="center">
+  <a href="https://sureiamdiamond.github.io/rtl_radar/"><b>Live demo</b></a> &nbsp;·&nbsp;
+  <a href="#quick-start">Quick start</a> &nbsp;·&nbsp;
+  <a href="#fix-it-automatically">Auto-fix</a> &nbsp;·&nbsp;
+  <a href="#rules">Rules</a> &nbsp;·&nbsp;
+  <a href="#use-it-in-ci">CI</a> &nbsp;·&nbsp;
+  <a href="https://pub.dev/documentation/rtl_radar/latest/">API docs</a> &nbsp;·&nbsp;
+  <a href="https://github.com/Sureiamdiamond/rtl_radar/blob/main/README.fa.md">فارسی</a>
 </p>
 
 ## Before / After
@@ -386,6 +396,10 @@ The selected issue pulses on the screen. Pass `animate: false` to `RtlRadar.buil
 
 - Flutter 3.29 or newer (Dart 3.7+).
 - Source file and line numbers need debug mode, started from your IDE or with `flutter run` or `flutter test`. Without creation tracking (release and profile builds, such as the web demo), the radar still works: it skips what Flutter's own widgets build internally and checks the rest, but it cannot show file locations.
+
+## Contributing
+
+Did a rule report correct code, or miss a bug? [Open an issue](https://github.com/Sureiamdiamond/rtl_radar/issues/new/choose) with a few lines of code. Pull requests are welcome too: [CONTRIBUTING.md](https://github.com/Sureiamdiamond/rtl_radar/blob/main/.github/CONTRIBUTING.md) shows how to run the project and how to add a rule or a fix.
 
 ## License
 

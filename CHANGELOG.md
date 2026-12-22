@@ -8,6 +8,8 @@
 
 ## 0.2.0
 
+Not published on its own. Its changes are part of 0.3.0.
+
 * The selected issue has a pulsing glow, and the overlay text is a little larger. The glow can be turned off with `animate: false`, and it is off when the system asks for reduced motion.
 * Filter chips (All, Errors, Warnings, Info) in the issue list, and `RtlRadarController.listFilter` to set the filter from code.
 * `RtlBaseline` to accept known issues, and `RtlScanner().scanApp(baseline:)` to report only new ones.

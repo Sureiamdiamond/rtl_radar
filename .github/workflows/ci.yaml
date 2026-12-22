@@ -5,6 +5,9 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   test:
     name: Flutter ${{ matrix.name }}
@@ -19,7 +22,7 @@ jobs:
           - name: '3.29.3'
             version: '3.29.3'
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
         with:
           channel: stable

@@ -435,7 +435,12 @@ class _Run {
     }
     _matchBrackets();
     for (int i = 0; i < t.length; i++) {
-      if (t[i].kind != _Kind.name || _isIgnored(i)) continue;
+      if (t[i].kind != _Kind.name && !_isShorthand(i)) continue;
+      if (_isIgnored(i)) continue;
+      if (t[i].kind != _Kind.name) {
+        _shorthandCall(i);
+        continue;
+      }
       switch (t[i].text) {
         case 'EdgeInsets':
           _insets(i);
@@ -513,6 +518,61 @@ class _Run {
   bool _symbolAt(int i, String s) => i >= 0 && i < t.length && t[i].isSymbol(s);
 
   bool _nameAt(int i) => i >= 0 && i < t.length && t[i].kind == _Kind.name;
+
+  /// Whether token [i] is the dot of a shorthand such as `.only(left: 8)` or
+  /// `.left`, whose type comes from the parameter it is passed to. A dot after
+  /// a name, a `)` or a string is a member access, and is left alone.
+  bool _isShorthand(int i) {
+    if (!_symbolAt(i, '.') || !_nameAt(i + 1)) return false;
+    if (i == 0) return true;
+    final _Token before = t[i - 1];
+    if (before.kind == _Kind.name) {
+      return before.text == 'const' || before.text == 'return';
+    }
+    return before.kind == _Kind.symbol &&
+        const <String>{
+          ':',
+          '(',
+          ',',
+          '?',
+          '??',
+          '=>',
+          '=',
+          '[',
+        }.contains(before.text);
+  }
+
+  /// The member name of a call or constant headed by token [head]: the name
+  /// after `EdgeInsets.`, or the name after a shorthand dot. Returns -1 when
+  /// there is none.
+  int _member(int head) {
+    if (t[head].kind == _Kind.name) {
+      return _symbolAt(head + 1, '.') && _nameAt(head + 2) ? head + 2 : -1;
+    }
+    return _isShorthand(head) ? head + 1 : -1;
+  }
+
+  /// Replaces the type name of the expression headed by [head]. A shorthand
+  /// dot is replaced with the full name and its dot.
+  void _head(int head, String name) =>
+      _replace(head, t[head].kind == _Kind.name ? name : '$name.');
+
+  /// The name shown in a fix report: `EdgeInsets.only`, or `.only` for a
+  /// shorthand.
+  String _shown(int head, String type, String member) =>
+      t[head].kind == _Kind.name ? '$type.$member' : '.$member';
+
+  /// Fixes a shorthand that is not a plain name: `.only(left: 8)`, `.left`.
+  void _shorthandCall(int i) {
+    final String member = t[i + 1].text;
+    if (member == 'only' || member == 'fromLTRB') {
+      _insets(i);
+    } else if (member == 'left' || member == 'right') {
+      _text(i);
+    } else if (_sides.containsKey(member)) {
+      _align(i);
+    }
+  }
 
   /// What is called at the opening parenthesis [open]: `Padding`,
   /// `ListView.builder`, or null. An import prefix is dropped.
@@ -687,11 +747,10 @@ class _Run {
   void _insets(int i) {
     const String rule = 'directional-insets';
     if (!options.rules.contains(rule)) return;
-    if (!_symbolAt(i + 1, '.') || !_nameAt(i + 2) || !_symbolAt(i + 3, '(')) {
-      return;
-    }
-    final String member = t[i + 2].text;
-    final List<_Arg> args = _args(i + 3);
+    final int m = _member(i);
+    if (m == -1 || !_symbolAt(m + 1, '(')) return;
+    final String member = t[m].text;
+    final List<_Arg> args = _args(m + 1);
     if (member == 'only') {
       if (_argText(args, 'left') == _argText(args, 'right')) return;
     } else if (member == 'fromLTRB') {
@@ -699,17 +758,20 @@ class _Run {
     } else {
       return;
     }
-    if (!_isPassedTo(i, t[i + 3].match, _insetsParams)) {
-      _skip(rule, i, 'EdgeInsets.$member');
+    final String shown = _shown(i, 'EdgeInsets', member);
+    if (!_isPassedTo(i, t[m + 1].match, _insetsParams)) {
+      _skip(rule, i, shown);
       return;
     }
-    _replace(i, 'EdgeInsetsDirectional');
+    // The shorthand `.only(start: 8)` does not compile, so the full name is
+    // always written.
+    _head(i, 'EdgeInsetsDirectional');
     if (member == 'only') {
       _renameSides(args);
-      _addFix(rule, i, 'EdgeInsets.only', 'EdgeInsetsDirectional.only');
+      _addFix(rule, i, shown, 'EdgeInsetsDirectional.only');
       return;
     }
-    _replace(i + 2, 'fromSTEB');
+    _replace(m, 'fromSTEB');
     if (options.writtenForRtl) {
       final _Arg left = args[0];
       final _Arg right = args[2];
@@ -725,22 +787,23 @@ class _Run {
           text: _textOf(left),
         ));
     }
-    _addFix(rule, i, 'EdgeInsets.fromLTRB', 'EdgeInsetsDirectional.fromSTEB');
+    _addFix(rule, i, shown, 'EdgeInsetsDirectional.fromSTEB');
   }
 
   void _align(int i) {
     const String rule = 'directional-alignment';
     if (!options.rules.contains(rule)) return;
-    if (!_symbolAt(i + 1, '.') || !_nameAt(i + 2)) return;
-    final String member = t[i + 2].text;
+    final int m = _member(i);
+    if (m == -1) return;
+    final String member = t[m].text;
     if (!_sides.containsKey(member)) return;
-    if (!_isPassedTo(i, i + 2, _alignmentParams)) return;
-    _replace(i, 'AlignmentDirectional');
-    _replace(i + 2, _side(member));
+    if (!_isPassedTo(i, m, _alignmentParams)) return;
+    _head(i, 'AlignmentDirectional');
+    _replace(m, _side(member));
     _addFix(
       rule,
       i,
-      'Alignment.$member',
+      _shown(i, 'Alignment', member),
       'AlignmentDirectional.${_side(member)}',
     );
   }
@@ -822,15 +885,21 @@ class _Run {
   void _text(int i) {
     const String rule = 'text-align';
     if (!options.rules.contains(rule)) return;
-    if (!_symbolAt(i + 1, '.') || !_nameAt(i + 2)) return;
-    final String member = t[i + 2].text;
+    final int m = _member(i);
+    if (m == -1) return;
+    final String member = t[m].text;
     if (member != 'left' && member != 'right') return;
-    if (!_isPassedTo(i, i + 2, _textAlignParams)) return;
+    if (!_isPassedTo(i, m, _textAlignParams)) return;
     // With its own direction, the text already has a fixed start side.
     final int open = t[_expressionStart(i)].parent;
     if (_argText(_args(open), 'textDirection') != null) return;
-    _replace(i + 2, _side(member));
-    _addFix(rule, i, 'TextAlign.$member', 'TextAlign.${_side(member)}');
+    _replace(m, _side(member));
+    _addFix(
+      rule,
+      i,
+      _shown(i, 'TextAlign', member),
+      _shown(i, 'TextAlign', _side(member)),
+    );
   }
 
   void _icon(int i) {

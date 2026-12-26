@@ -1,3 +1,7 @@
+## 0.3.1
+
+* `dart run rtl_radar:fix` now also rewrites Dart's shorthand syntax, which new Flutter code often uses. `padding: .only(left: 16)` becomes `padding: EdgeInsetsDirectional.only(start: 16)`, because `.only(start: 16)` does not compile without the full name. `textAlign: .left` becomes `textAlign: .start`.
+
 ## 0.3.0
 
 * New command: `dart run rtl_radar:fix` rewrites left/right code to start/end code. It previews a diff, and `--apply` writes it. It covers insets, alignment, borders, `Positioned`, `TextAlign` and arrow icons.

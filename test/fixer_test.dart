@@ -74,6 +74,68 @@ void main() {
     });
   });
 
+  group('shorthand dot syntax, such as .only(left: 8) and .left', () {
+    test('insets get the full directional name', () {
+      expect(
+        fixed('Padding(padding: .only(left: 16), child: c)'),
+        'Padding(padding: EdgeInsetsDirectional.only(start: 16), child: c)',
+      );
+      expect(
+        fixed('const Padding(padding: .only(left: 8), child: c)'),
+        'const Padding(padding: EdgeInsetsDirectional.only(start: 8), child: c)',
+      );
+      expect(
+        fixed('Padding(padding: .fromLTRB(1, 2, a(3), 4))'),
+        'Padding(padding: EdgeInsetsDirectional.fromSTEB(1, 2, a(3), 4))',
+      );
+      expect(
+        fixed('Padding(padding: .fromLTRB(a, 2, b, 4))', rtl: true),
+        'Padding(padding: EdgeInsetsDirectional.fromSTEB(b, 2, a, 4))',
+      );
+    });
+
+    test('text and alignment keep the short form where it compiles', () {
+      expect(
+        fixed("Text('a', textAlign: .left)"),
+        "Text('a', textAlign: .start)",
+      );
+      expect(
+        fixed("Text('a', textAlign: .right)", rtl: true),
+        "Text('a', textAlign: .start)",
+      );
+      expect(
+        fixed('Align(alignment: .centerLeft, child: c)'),
+        'Align(alignment: AlignmentDirectional.centerStart, child: c)',
+      );
+    });
+
+    test('symmetric values, centers and member access stay', () {
+      expectSame('Padding(padding: .only(left: 8, right: 8))');
+      expectSame("Text('a', textAlign: .center)");
+      expectSame('Align(alignment: .center)');
+      expectSame('final v = value.only(left: 8);');
+      expectSame(
+        "Text('a', textAlign: .left, textDirection: TextDirection.ltr)",
+      );
+    });
+
+    test('a variable keeps its shorthand and is reported', () {
+      final RtlFixResult result = const RtlFixer().fix(
+        'final EdgeInsets p = .only(left: 8);',
+      );
+      expect(result.source, 'final EdgeInsets p = .only(left: 8);');
+      expect(result.skipped.single.code, '.only');
+    });
+
+    test('the report shows the shorthand that was found', () {
+      final RtlFixResult result = const RtlFixer().fix(
+        'Padding(padding: .only(left: 8), child: c)',
+      );
+      expect(result.fixes.single.before, '.only');
+      expect(result.fixes.single.after, 'EdgeInsetsDirectional.only');
+    });
+  });
+
   test('directional-alignment', () {
     expect(
       fixed('Align(alignment: Alignment.centerLeft)'),
